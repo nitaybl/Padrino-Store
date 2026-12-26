@@ -193,14 +193,16 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // or give theirs up, whatever this resolution costs — a countdown, a retry, a redirect chain.
     // `debridOnly`: answer the debrid service's link or null, never the host's own (the queue keeps its
     // own path for a plain file link, and asks here only when the service would take it).
-    async function resolveCore(release, { signal, directURL, debridOnly, onDebridProgress } = {}) {
+    // `skipDebrid`: the queue gave up on the debrid service for this job (its links were unreachable
+    // or expired) and wants the host's own path — browser check and all — without asking it again.
+    async function resolveCore(release, { signal, directURL, debridOnly, onDebridProgress, skipDebrid } = {}) {
       if (directURL) return direct(directURL, signal);
       const url = release.browserUrl || release.url;
       const kind = sourceKind(release);
       if (kind === "unavailable") throw new Error("Source unavailable: no download URL.");
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       let refused = null;
-      if (debrid) {
+      if (debrid && !skipDebrid) {
         const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress, sizeBytes: release.sizeBytes ?? null });
         if (fast && !fast.refused) return fast;
         refused = fast?.refused ?? null;

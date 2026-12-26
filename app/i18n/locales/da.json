@@ -844,5 +844,18 @@
     "downloads.debrid.limit": "{provider} refused for now ({reason}): downloading from the host.",
     "downloads.debrid.refused": "{provider} refused this link ({reason}): downloading from the host.",
     "downloads.debrid.progress": "{provider} is fetching this file ({percent}): the download starts when it is done.",
-    "downloads.debrid.size": "{provider} does not take a file this big from this host ({reason}): downloading from the host."
+    "downloads.debrid.size": "{provider} does not take a file this big from this host ({reason}): downloading from the host.",
+    "units.speedMbps": "{n} Mbps",
+    "settings.speedUnit": "Speed unit",
+    "settings.speedUnitDetail": "How download speeds are shown: MB/s (megabytes) or Mbps (megabits).",
+    "settings.unitMbs": "MB/s",
+    "settings.unitMbps": "Mbps",
+    "settings.appearance": "Appearance",
+    "settings.theme": "Theme",
+    "settings.themeDetail": "The colour palette of the whole store.",
+    "theme.gold": "Gold",
+    "theme.midnight": "Midnight",
+    "theme.ember": "Ember",
+    "theme.emerald": "Emerald",
+    "theme.mono": "Mono"
 }

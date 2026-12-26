@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createActivity } from './rates.js';
+import { createEwma, createSteady } from './eta.js';
 import { downloadQueue } from '../state/downloads.js';
 
   function subscribe2(listener) {
@@ -44,8 +45,44 @@ import { downloadQueue } from '../state/downloads.js';
     }, [id]);
     return progress;
   }
+  // A steady time left in seconds for one download: the engine's instant speed goes through an
+  // EWMA and the shown seconds change only on a real difference (downloads/eta.js), so the row's
+  // "X min left" glides instead of jumping with every range the engine opens or retries.
+  function useEta(id) {
+    const [eta, setEta] = (0, useState)(null);
+    (0, useEffect)(() => {
+      let smooth = null, steady = null, shown = null;
+      return subscribe2((jobs) => {
+        const job2 = jobs.find((item) => item.id === id);
+        if (!job2) return;
+        const now = Date.now();
+        const moving = job2.state === "downloading" || job2.state === "connecting";
+        if (!moving || !job2.total) {
+          smooth = null;
+          steady = null;
+          if (shown !== null) {
+            shown = null;
+            setEta(null);
+          }
+          return;
+        }
+        if (!smooth) {
+          smooth = createEwma();
+          steady = createSteady();
+        }
+        const speed = smooth(job2.bytesPerSecond || 0, now);
+        const remaining = Math.max(0, (job2.total || 0) - (job2.written || 0));
+        const next = speed > 0 && remaining > 0 ? steady(remaining / speed, now) : null;
+        if (next !== shown) {
+          shown = next;
+          setEta(next);
+        }
+      });
+    }, [id]);
+    return eta;
+  }
   function useActivity() {
-    const [activity, setActivity] = (0, useState)({ speed: 0, left: 0, active: 0, connections: 0, peak: 0, low: 0, mean: 0, extracting: false, extractedFiles: 0 });
+    const [activity, setActivity] = (0, useState)({ speed: 0, eta: null, left: 0, active: 0, connections: 0, peak: 0, low: 0, mean: 0, extracting: false, extractedFiles: 0 });
     (0, useEffect)(() => {
       const measure = createActivity();
       let shown = null;
@@ -60,4 +97,4 @@ import { downloadQueue } from '../state/downloads.js';
     return activity;
   }
 
-export { fractionOf, shapeOf, subscribe2, useActivity, useJobs, useProgress };
+export { fractionOf, shapeOf, subscribe2, useActivity, useEta, useJobs, useProgress };

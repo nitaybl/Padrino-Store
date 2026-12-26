@@ -11,6 +11,7 @@ import { detailsOf } from '../state/homebrew.js';
 import { formatBytes, formatSize } from '../state/size.js';
 import { PlatformBadge } from '../ui/PlatformBadge.jsx';
 import { Text, View } from '@ps5-react/core';
+import { colors } from '../ui/colors.js';
 
   // A label gets 144 px beside its 264 px value, and every translation but English runs longer
   // (“Dimensione del download” is 253 px), pushing the value out of the panel. The labels stay
@@ -54,11 +55,11 @@ import { Text, View } from '@ps5-react/core';
       size
     ].filter(Boolean);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 432 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f5f1ea", lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, borderBottomWidth: 1, borderColor: "#e09f3e33" }, children: rows.map(
-        ([label, value]) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 24, borderTopWidth: 1, borderColor: "#e09f3e33", paddingVertical: 18 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: label }),
-          typeof value === "string" ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ea", textAlign: "end", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: value }) : value
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: colors.fg, lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, borderBottomWidth: 1, borderColor: colors.accent + "33" }, children: rows.map(
+        ([label, value]) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 24, borderTopWidth: 1, borderColor: colors.accent + "33", paddingVertical: 18 }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.subtle, lineHeight: 30 }, children: label }),
+          typeof value === "string" ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: colors.fg, textAlign: "end", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: value }) : value
         ] }, label)
       ) })
     ] });

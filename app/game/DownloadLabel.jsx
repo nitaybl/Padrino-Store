@@ -12,7 +12,6 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View } from '@ps5-react/core';
 
-  var INK = { dark: { color: "#1a1408" }, light: { color: "#f5f1ea" }, disabled: { color: "#a39c92" } };
   function statusLine(status, progress, sizeGb) {
     if (status === "unavailable") return [t("download.status.unavailable"), null];
     if (status === "coming-soon") return [t("download.status.comingSoon"), null];
@@ -29,7 +28,7 @@ import { Text, View } from '@ps5-react/core';
     const { icon, text } = contentFor(status);
     const inProgress = BUSY.includes(status) || status === "paused";
     const disabled = DISABLED.includes(status);
-    const ink2 = dark ? INK.dark : disabled ? INK.disabled : INK.light;
+    const ink2 = { color: dark ? colors.accentFg : disabled ? colors.muted : colors.fg };
     return /* @__PURE__ */ (0, jsxs)(View, { style: [{ height: 72, width: 408, flexDirection: "row", alignItems: "center", paddingHorizontal: 30 }, inProgress ? { justifyContent: "space-between" } : { justifyContent: "center" }], children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 16, color: dark ? colors.accentFg : disabled ? colors.muted : colors.fg }),

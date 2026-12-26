@@ -19,7 +19,7 @@ import { PlatformBadge } from '../ui/PlatformBadge.jsx';
 import { colors } from '../ui/colors.js';
 import { FocusScope, Text, View } from '@ps5-react/core';
 
-  var TEXT = { fontFamily: "Inter-Regular", color: colors.fg };
+  var text = () => ({ fontFamily: "Inter-Regular", color: colors.fg });
 
   // Each choice carries its own mark: the PS5 badge the game cards wear, for the console's Downloads,
   // and Padrino Store's dial for Padrino Store. The badge is wide and low, the dial square, so the badge is a
@@ -36,10 +36,10 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         /* @__PURE__ */ (0, jsx)(FocusRing, {}),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [
           /* @__PURE__ */ (0, jsx)(View, { style: { width: 96, height: 96, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.surface3 }, children: MARKS[mark]() }),
-          badge ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: colors.ok }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 18, fontWeight: 600, color: colors.accentFg }, children: badge }) }) : null
+          badge ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: colors.ok }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 18, fontWeight: 600, color: colors.accentFg }, children: badge }) }) : null
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 30, fontWeight: 600, lineHeight: 38 }, children: title }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 21, color: colors.muted, lineHeight: 31 }, children: body })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 30, fontWeight: 600, lineHeight: 38 }, children: title }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 21, color: colors.muted, lineHeight: 31 }, children: body })
       ]
     });
   }
@@ -69,8 +69,8 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 24 }, children: [
           /* @__PURE__ */ (0, jsx)(Cover, { game, label: false, style: { width: 84, height: 84, borderRadius: 12, overflow: "hidden" } }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 40, fontWeight: 600, letterSpacing: -1, lineHeight: 48 }, children: t2("stream.title") }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail" }, children: [game.title, size].filter(Boolean).join(" \xB7 ") })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 40, fontWeight: 600, letterSpacing: -1, lineHeight: 48 }, children: t2("stream.title") }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail" }, children: [game.title, size].filter(Boolean).join(" \xB7 ") })
           ] })
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 24 }, children: [
@@ -79,7 +79,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         ] }),
         // Said before the choice: a source that cannot stream downloads here first and the console
         // copies it, so the space is needed twice until the package is deleted (issue #1).
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.subtle, lineHeight: 28 }, children: t2("stream.copyNote") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, color: colors.subtle, lineHeight: 28 }, children: t2("stream.copyNote") }),
         /* @__PURE__ */ (0, jsxs)(View, {
           focusKey: "stream:remember",
           onPress: () => setRemember(!remember),
@@ -88,8 +88,8 @@ import { FocusScope, Text, View } from '@ps5-react/core';
             /* @__PURE__ */ (0, jsx)(FocusRing, {}),
             /* @__PURE__ */ (0, jsx)(View, { style: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 2, borderColor: remember ? colors.fg : colors.subtle, backgroundColor: remember ? colors.fg : "transparent" }, children: remember ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", size: 22, color: colors.accentFg }) : null }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-              /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 22, fontWeight: 600 }, children: t2("stream.remember") }),
-              /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.subtle }, children: t2("stream.rememberDetail") })
+              /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 22, fontWeight: 600 }, children: t2("stream.remember") }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, color: colors.subtle }, children: t2("stream.rememberDetail") })
             ] })
           ]
         })

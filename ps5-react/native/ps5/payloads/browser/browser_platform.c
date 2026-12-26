@@ -51,7 +51,12 @@ int probe_target_find(ProbeTarget *target) {
         memcpy(&entry, bytes + offset, (size_t)length < sizeof entry ? (size_t)length : sizeof entry);
         if (entry.ki_pid > 0 && entry.ki_pid != getpid() &&
             network_name(entry.ki_comm, sizeof entry.ki_comm)) {
-            if (++count > 1) { count = -2; break; }
+            /* More than one SceNKNetworkProcess can run at once (the shell's NPXS40087, Spotify's
+             * web app PPSA05688): the browser's own is the first match in allproc order (newest
+             * first), so keep the first one instead of refusing to choose ("The browser could not
+             * be identified safely" on every console with Spotify installed). */
+            if (count) continue;
+            count = 1;
             target->pid = entry.ki_pid;
             target->started_seconds = entry.ki_start.tv_sec;
             target->started_microseconds = entry.ki_start.tv_usec;

@@ -22,6 +22,8 @@ import { colors } from './colors.js';
 import { EASE_OUT } from './ease.js';
 import { LEVELS, setVibrationLevel, useVibrationLevel } from './haptics.js';
 import { LIMITS, setSpeedLimit, useSpeedLimit } from '../state/speed-limit.js';
+import { useSpeedUnit } from '../state/speed-unit.js';
+import { formatSpeedLimit } from '../downloads/format.js';
 import { playError, playNotify } from './sounds.js';
 import { FileSystem, Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
 
@@ -34,7 +36,7 @@ import { FileSystem, Text, View, motion, transitions, useIsFocused } from '@ps5-
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1ea" }, children: name }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: colors.fg }, children: name }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [{ fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30 }, { color: focused ? colors.fg : colors.muted }], children: detail2 })
       ] }),
       checked ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", color: colors.fg }) : /* @__PURE__ */ (0, jsx)(View, { style: { width: 24, height: 24 } })
@@ -50,7 +52,7 @@ import { FileSystem, Text, View, motion, transitions, useIsFocused } from '@ps5-
         whileFocus: { y: -3 },
         whilePress: { scale: 0.98 },
         transition: rowMotion,
-        style: (_state) => [{ position: "relative", borderRadius: 18, backgroundColor: "#1c1a17", borderWidth: 1, borderColor: "#e09f3e33" }, _state.focused ? { backgroundColor: "#26231f", borderColor: "#e09f3e66" } : null],
+        style: (_state) => [{ position: "relative", borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accent + "33" }, _state.focused ? { backgroundColor: colors.surface2, borderColor: colors.accent + "66" } : null],
         children
       }
     );
@@ -72,11 +74,12 @@ import { FileSystem, Text, View, motion, transitions, useIsFocused } from '@ps5-
   function SpeedLimit() {
     const t2 = useT();
     const limit = useSpeedLimit();
+    useSpeedUnit();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 18 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: colors.fg }, children: t2("settings.speedLimit") }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.accent, fontWeight: 600 }, children: limit ? t2("units.speed", { n: String(limit) }) : t2("settings.speedUnlimited") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.accent, fontWeight: 600 }, children: limit ? formatSpeedLimit(limit) : t2("settings.speedUnlimited") })
         ] }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 }, children: t2("settings.speedLimitDetail") })
       ] }),
@@ -124,7 +127,7 @@ import { FileSystem, Text, View, motion, transitions, useIsFocused } from '@ps5-
     if (!status) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: status.kind === "error" ? "alert" : "circleCheck", size: 22, color: status.kind === "error" ? colors.warn : colors.ok }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 19, color: "#a39c92", lineHeight: 27 }, children: status.text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 27 }, children: status.text })
     ] });
   }
   function LanguageSheet({ onClose }) {

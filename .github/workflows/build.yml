@@ -32,18 +32,22 @@ jobs:
         # build workspace only, so no build number is ever committed.
         run: |
           run=${{ github.run_number }}
-          python3 - "$run" <<'PY'
+          # This fork continues the upstream numbering (1.73 was the last upstream release): the
+          # first run here is 1.74.0, the next 1.75.0 — still strictly greater than every earlier build
+          # and than the fork's own 1.1.0, so the in-app updater always accepts it.
+          bump=$((73 + run))
+          python3 - "$bump" <<'PY'
           import json, pathlib, re, sys
-          run = int(sys.argv[1])
+          bump = int(sys.argv[1])
           # The updater compares component-wise (Number per part) and only installs a strictly
           # greater version, so 1.9.0 < 1.10.0 needs no zero padding.
           p = pathlib.Path("app/version.js")
           p.write_text(re.sub(r'var VERSION = "[^"]*"',
-                              f'var VERSION = "1.{run}.0"', p.read_text()), encoding="utf-8")
+                              f'var VERSION = "1.{bump}.0"', p.read_text()), encoding="utf-8")
           # The packager requires NN.NNN.NNN (three zero-padded digits per part).
           p = pathlib.Path("app/app.json")
           c = json.loads(p.read_text(encoding="utf-8"))
-          c["version"] = f"01.{run:03d}.000"
+          c["version"] = f"01.{bump:03d}.000"
           p.write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
           PY
           # app.log names the build that wrote it: a draft rebuilt with the same version is otherwise
@@ -137,8 +141,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           run=${{ github.run_number }}
+          bump=$((73 + run))
           sha=$(echo "$GITHUB_SHA" | cut -c1-7)
-          tag="v1.$run"
+          tag="v1.$bump"
           assets="PadrinoStore.exfat update.zip update-app.zip"
           # Body: everything under "## Próxima release" until "## Archivo", else the file, else a one-liner.
           notes_file="$RUNNER_TEMP/release-notes.md"
@@ -152,7 +157,7 @@ jobs:
             sed -i '/./,$!d' "$notes_file"
           fi
           if [ ! -s "$notes_file" ]; then
-            echo "Padrino Store v1.$run — build $run ($sha)." > "$notes_file"
+            echo "Padrino Store $tag — build $run ($sha)." > "$notes_file"
           fi
           echo "Release notes preview:"; cat "$notes_file"
           if gh release view "$tag" >/dev/null 2>&1; then

@@ -16,17 +16,18 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { useT } from '../i18n/index.js';
 import { Button2 } from './Button.jsx';
 import { FocusScope, Image, Text, View } from '@ps5-react/core';
+import { colors } from './colors.js';
 
-var LOGO = { fontFamily: "JetBrainsMono-Regular", fontSize: 54, lineHeight: 66, color: "#e09f3e", textAlign: "center", writingDirection: "ltr" };
+var LOGO = { fontFamily: "JetBrainsMono-Regular", fontSize: 54, lineHeight: 66, color: colors.accent, textAlign: "center", writingDirection: "ltr" };
 var TAG = { fontFamily: "Inter-Regular", fontSize: 24, lineHeight: 34, color: "#b8b0a4", textAlign: "center", width: 1400 };
 var ROW = { flexDirection: "row", gap: 32 };
 var CARD = { width: 640, borderWidth: 1, borderColor: "#3a352e", borderRadius: 18, backgroundColor: "#191715", paddingVertical: 24, paddingHorizontal: 36, flexDirection: "row", alignItems: "center", gap: 24 };
 var ICON = { width: 84, height: 84, borderRadius: 16, alignItems: "center", justifyContent: "center" };
-var ICON_TEXT = { fontFamily: "JetBrainsMono-Regular", fontSize: 34, lineHeight: 44, color: "#121110" };
+var ICON_TEXT = { fontFamily: "JetBrainsMono-Regular", fontSize: 34, lineHeight: 44, color: colors.canvas };
 var BODY = { flex: 1, gap: 6 };
-var NAME = { fontFamily: "JetBrainsMono-Regular", fontSize: 27, lineHeight: 36, color: "#f5f1ea" };
+var NAME = { fontFamily: "JetBrainsMono-Regular", fontSize: 27, lineHeight: 36, color: colors.fg };
 var DESC = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#b8b0a4" };
-var LINK = { fontFamily: "JetBrainsMono-Regular", fontSize: 21, lineHeight: 30, color: "#e09f3e", writingDirection: "ltr" };
+var LINK = { fontFamily: "JetBrainsMono-Regular", fontSize: 21, lineHeight: 30, color: colors.accent, writingDirection: "ltr" };
 var LINK_TG = { fontFamily: "JetBrainsMono-Regular", fontSize: 21, lineHeight: 30, color: "#4ea8de", writingDirection: "ltr" };
 var ART = { width: 440, height: 440, borderRadius: 20 };
 var CLOSING = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#b8b0a4", textAlign: "center", width: 1400 };
@@ -39,12 +40,12 @@ function StartupNotice({ onDone }) {
       autoFocus: true,
       onBack: () => true,
       onAction: () => true,
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 60, backgroundColor: "#121110", direction: "ltr", alignItems: "center", justifyContent: "center", paddingVertical: 32 }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1400, alignItems: "center", gap: 22 }, children: [
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 60, backgroundColor: colors.canvas, direction: "ltr", alignItems: "center", justifyContent: "center", paddingVertical: 32 }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1400, alignItems: "center", gap: 22 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: LOGO, children: "PADRINO STORE" }),
         /* @__PURE__ */ (0, jsx)(Text, { style: TAG, children: t("notice.tagline") }),
         /* @__PURE__ */ (0, jsxs)(View, { style: ROW, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: CARD, children: [
-            /* @__PURE__ */ (0, jsxs)(View, { style: [ICON, { backgroundColor: "#e09f3e" }], children: [
+            /* @__PURE__ */ (0, jsxs)(View, { style: [ICON, { backgroundColor: colors.accent }], children: [
               /* @__PURE__ */ (0, jsx)(Text, { style: ICON_TEXT, children: "CH" })
             ] }),
             /* @__PURE__ */ (0, jsxs)(View, { style: BODY, children: [

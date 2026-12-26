@@ -8,12 +8,16 @@
 // itself, 3 minutes later and then 10, instead of failing at once; only a third refusal fails.
 // MODIFIED: a file under 1 KB is refused with what the source sent: no game ever comes that small.
 // MODIFIED: a drive whose free space the console won't tell (statfs refused) is downloaded to anyway.
+// MODIFIED: a debrid link whose host stops answering (TorBox's per-node CDN dying mid-download) is
+// tried on TorBox's global edges, then asked for again, then handed back to the host's own path —
+// and debrid links run on 16 connections instead of 64 (TorBox caps a CDN node at 20).
 
 import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
 import { archivePassword } from './archive-password.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
+import { torboxEdgeCandidates } from './debrid.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
 import { readJSON } from './read-json.js';
 import { releaseAwake, requestAwake } from './keep-awake.js';
@@ -449,6 +453,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       nextAction: "extracted"
     } : formats.artifact(release, root2);
     function restartsAfterStall(job2) {
+      // A debrid service's link (TorBox's CDN node stall): retry, and the stall watch tries the next
+      // edge host first (see stallWatch).
+      if (partOptions(job2)?.debrid) return true;
       // The hosts whose gateway answers every range HTTP 503 for a while: DataNodes and FileKeeper
       // both. Named by kind too, since the resolved URL of a captured link need not be the gateway.
       const source2 = job2.parts ? job2.currentSource : job2.release;
@@ -459,9 +466,35 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         return false;
       }
     }
+    // What the engine says when it could not reach a host at all (as opposed to the host answering
+    // an HTTP error): a debrid CDN node that went away mid-download fails this way.
+    var CONN_FAILURE = /could not connect|couldn't connect|connection refused|connection reset|reset by peer|timed out|timeout was reached|could not resolve|failed to connect|could not resolve host|recv failure|send failure|empty reply|no route to host|broken pipe|ssl connect error|operation too slow/i;
+    // The options of the active download: a set keeps them on its current part, a single file on the job.
+    const partOptions = (job2) => job2.parts ? job2.parts[job2.partIndex]?.options : job2.options;
+    const partHolder = (job2) => job2.parts ? job2.parts[job2.partIndex] : job2;
+    // A TorBox link that stopped answering: the same path and token on the next global edge host
+    // (TorBox's edges serve any file of the account; only the host differs). Null when the link is
+    // no TorBox CDN link or every edge was tried already. The partial file keeps going under the
+    // new URL (the engine resumes on validators, not on the host).
+    function advanceDebridEdge(job2) {
+      const opts = partOptions(job2);
+      const holder = partHolder(job2);
+      if (!opts?.debrid || !opts.url) return null;
+      if (!holder.debridOrigin) holder.debridOrigin = opts.url;
+      const edges = torboxEdgeCandidates(holder.debridOrigin);
+      const next = holder.debridEdge || 0;
+      if (next >= edges.length) return null;
+      holder.debridEdge = next + 1;
+      opts.url = edges[next].url;
+      console.log(`[download-queue] ${job2.id}: the ${opts.debrid} link's host is not reachable; trying ${edges[next].host}`);
+      return edges[next].host;
+    }
     function stallWatch(job2, task) {
       const began = Date.now();
       let moved = began, best = -1, gaps = [];
+      // A debrid link that goes quiet asks for the next TorBox edge after 15 s instead of waiting the
+      // full stall time out on a node that is gone.
+      const debridQuickMs = Math.max(5e3, Math.round(stallMs / 6));
       // A gateway that sends a few seconds and then asks a minute's wait, over and over, never stays
       // quiet for the stall time: FileKeeper's edge01.fetchio.cc sent 6-8 s at 30 MB/s, then HTTP 503
       // with Retry-After 60, and averaged 2.7 MB/s for 106 minutes (issue #77, Elefantex's log). A
@@ -509,6 +542,12 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           return;
         }
         const quiet = Date.now() - moved;
+        if (!active2?.restarting && partOptions(job2)?.debrid && ["connecting", "downloading"].includes(progress.state) && quiet >= debridQuickMs) {
+          if (advanceDebridEdge(job2)) {
+            restart(false, `nothing received for ${Math.round(quiet / 1e3)} s on the ${partOptions(job2)?.debrid ?? "debrid"} link (connections ${progress.connections || 0}, retries ${progress.retries || 0}); trying the next edge host`);
+            return;
+          }
+        }
         if (filekeeper && !active2?.restarting && progress.state === "downloading" && quiet >= quickMs && job2.quickRelink !== false) {
           // A new link that went quiet as well: the gateway is not refusing the link, so another one
           // will not help either, and this download waits it out with the rules below.
@@ -547,12 +586,20 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     }
     // `any`: a link that came from the player's debrid service is asked for again whatever the host,
     // since the service's links expire by the hour and the host's own rules never saw this one.
-    function reresolve(job2, { any = false } = {}) {
+    // `force`: the fallback after every debrid route failed — it always asks again (leaving one more
+    // try counted for the host's own browser check).
+    function reresolve(job2, { any = false, force = false } = {}) {
       const source2 = job2.parts ? job2.currentSource : job2.release;
-      if ((job2.reresolved || 0) >= 2 || !any && ["direct", "browser", "datanodes", "buzzheavier", "manifest", "unavailable"].includes(sourceKind(source2))) return false;
-      job2.reresolved = (job2.reresolved || 0) + 1;
+      if ((!force && (job2.reresolved || 0) >= 2) || !any && ["direct", "browser", "datanodes", "buzzheavier", "manifest", "unavailable"].includes(sourceKind(source2))) return false;
+      job2.reresolved = force ? 1 : (job2.reresolved || 0) + 1;
       delete job2.options;
-      if (job2.parts) delete job2.parts[job2.partIndex].options;
+      delete job2.debridOrigin;
+      delete job2.debridEdge;
+      if (job2.parts) {
+        delete job2.parts[job2.partIndex].options;
+        delete job2.parts[job2.partIndex].debridOrigin;
+        delete job2.parts[job2.partIndex].debridEdge;
+      }
       job2.error = "";
       job2.state = "queued";
       return true;
@@ -927,7 +974,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             // The debrid service about to be asked, named on the row while the ask lasts (TorBox may take
             // its whole wait); its answer replaces the note: the service's link, or why the host's own
             // link is used instead (debridNote, downloads.debrid.<kind>).
-            const asking = !job2.directURL && sources.wants?.(job2.release);
+            // `noDebrid`: every debrid route failed for this job — the host's own path (browser check
+            // and all) takes it back until the player presses Resume or Restart.
+            const asking = !job2.directURL && !job2.noDebrid && sources.wants?.(job2.release);
             if (asking) {
               job2.debridNote = { kind: "asking", provider: asking };
               change();
@@ -935,7 +984,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             const onDebridProgress = asking ? debridProgress(job2, asking) : void 0;
             const plain = !job2.directURL && sourceKind(job2.release) === "direct";
             if (!plain) {
-              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL, onDebridProgress });
+              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL, onDebridProgress, skipDebrid: Boolean(job2.noDebrid) });
             } else if (asking && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true, onDebridProgress })) && !resolved.refused) {
               // A plain file link on a host the player's debrid service carries (Archive.org, say) comes
               // from the service's own servers instead; when the service does not take it, the link is
@@ -946,6 +995,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             }
             job2.debridNote = resolved.debridRefused ?? null;
             delete resolved.debridRefused;
+            if (resolved.debrid) {
+              // The link the service handed out, before any edge host replaces it on a retry.
+              job2.debridOrigin = resolved.url;
+              delete job2.debridEdge;
+            }
             job2.options = {
               ...resolved,
               rejectHtml: true,
@@ -979,7 +1033,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.options.rangeBytes = job2.checkpointRangeBytes = rangeBytes;
           change();
         }
-        task = downloads.enqueue({ ...job2.options, rejectHtml: true, mirrors: void 0, connections: 64, adaptive: true, rangeBytes: job2.options.rangeBytes, destination: job2.downloadDestination, storageRoot: job2.root, recoverCompleted: true });
+        // A debrid service's link runs on 16 connections (TorBox caps a CDN node at 20; 64 knocked the
+        // node over and the link went dead mid-download), a hoster's own link keeps the full 64.
+        task = downloads.enqueue({ ...job2.options, rejectHtml: true, mirrors: void 0, connections: job2.options.debrid ? 16 : 64, adaptive: true, rangeBytes: job2.options.rangeBytes, destination: job2.downloadDestination, storageRoot: job2.root, recoverCompleted: true });
         active2.task = task;
         const stalled = stallWatch(job2, task);
         unsubscribe = task.subscribe((progress) => {
@@ -1046,10 +1102,29 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // A debrid service's link refused or gone (401/403/404/410) is a link that expired, not the
         // host's check: the service is asked for a fresh one, twice at most, before the host's own
         // rules (or its browser check) take the job back.
-        const viaDebrid = Boolean(job2.parts ? job2.parts[job2.partIndex]?.options?.debrid : job2.options?.debrid);
-        const staleDebrid = viaDebrid && !refused && (browser || /HTTP (?:404|410)/.test(cause(error2.message)));
-        if (staleDebrid) console.log(`[download-queue] ${job2.id}: the debrid link was refused (${cause(error2.message).slice(0, 80)}); asking for a fresh one`);
-        const retried = job2.state !== "pausing" && !job2.cancelling && (staleDebrid ? reresolve(job2, { any: true }) : browser && active2.transferring && reresolve(job2));
+        const viaDebrid = Boolean(partOptions(job2)?.debrid);
+        const failure = cause(error2.message);
+        // A TorBox link whose host stopped answering (the per-node CDN host going away mid-download:
+        // "Could not connect to server", timeouts, resets): the same path on TorBox's global edge
+        // first, before the service is even asked again — the partial file resumes under the new host.
+        const connFail = viaDebrid && !refused && !browser && CONN_FAILURE.test(failure);
+        const edge = connFail && job2.state !== "pausing" && !job2.cancelling ? advanceDebridEdge(job2) : null;
+        if (edge) {
+          job2.debridNote = { kind: "refused", provider: partOptions(job2).debrid, reason: `host unreachable, trying ${edge}` };
+          job2.state = "queued";
+          job2.error = "";
+        }
+        const staleDebrid = !edge && viaDebrid && !refused && (browser || /HTTP (?:404|410)/.test(failure));
+        if (staleDebrid) console.log(`[download-queue] ${job2.id}: the debrid link was refused (${failure.slice(0, 80)}); asking for a fresh one`);
+        let retried = Boolean(edge) || job2.state !== "pausing" && !job2.cancelling && (staleDebrid ? reresolve(job2, { any: true }) : browser && active2.transferring && reresolve(job2));
+        // The service's routes are all gone (every TorBox edge unreachable): the host's own path takes
+        // the job back — browser check and all — instead of failing on a link the service handed out.
+        if (!retried && connFail && job2.state !== "pausing" && !job2.cancelling) {
+          console.log(`[download-queue] ${job2.id}: the ${partOptions(job2)?.debrid} link is unreachable (${failure.slice(0, 80)}); falling back to the host's own link`);
+          job2.debridNote = { kind: "refused", provider: partOptions(job2)?.debrid || "Debrid", reason: "the service's link host is unreachable" };
+          job2.noDebrid = true;
+          retried = reresolve(job2, { any: true, force: true });
+        }
         // A busy host (429/5xx) still has the file: the wait arms itself and the queue asks again,
         // 3 minutes later and then 10 (BUSY_RETRY_DELAYS). Past those, it fails as any source does.
         const busy = !refused && !browser && !retried && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
@@ -1537,14 +1612,18 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const source2 = job2.release.parts[index].sources[part.sourceIndex || 0];
           job2.currentSource = source2;
           if (!part.options) {
-            const asking = !job2.directURL && sources.wants?.(source2);
+            const asking = !job2.directURL && !job2.noDebrid && sources.wants?.(source2);
             if (asking) {
               job2.debridNote = { kind: "asking", provider: asking };
               change();
             }
-            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL, onDebridProgress: asking ? debridProgress(job2, asking) : void 0 });
+            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL, onDebridProgress: asking ? debridProgress(job2, asking) : void 0, skipDebrid: Boolean(job2.noDebrid) });
             job2.debridNote = resolved.debridRefused ?? null;
             delete resolved.debridRefused;
+            if (resolved.debrid) {
+              part.debridOrigin = resolved.url;
+              delete part.debridEdge;
+            }
             part.options = { ...resolved, expectedBytes: resolved.expectedBytes || source2.sizeBytes || void 0, sha256: source2.sha256 || void 0 };
             delete job2.directURL;
             change();
@@ -1564,7 +1643,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const task = downloads.enqueue({
             ...part.options,
             rejectHtml: true,
-            connections: 64,
+            connections: part.options.debrid ? 16 : 64,
             adaptive: true,
             destination: part.destination,
             storageRoot: job2.root,
@@ -2403,8 +2482,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         delete job2.reresolved;
         // A debrid service's link lives for hours: a download taken up later asks for a fresh one, and
         // the partial file carries on under it (the engine resumes on validators, not on the URL).
+        // The debrid flags start over too, so a paused/failed download is asked of the service again.
         if (job2.options?.debrid) delete job2.options;
         for (const part of job2.parts || []) if (part.options?.debrid) delete part.options;
+        delete job2.noDebrid;
+        delete job2.debridOrigin;
+        delete job2.debridEdge;
+        for (const part of job2.parts || []) {
+          delete part.debridOrigin;
+          delete part.debridEdge;
+        }
         // The player asks to go now: no wait for a busy host stands in the way, and the count of
         // them starts again (the source may well answer this time).
         forgetRetry(job2);
@@ -2436,6 +2523,13 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (paths.length) await removing(job2, () => removeAll(paths));
         delete job2.directURL;
         delete job2.reresolved;
+        delete job2.noDebrid;
+        delete job2.debridOrigin;
+        delete job2.debridEdge;
+        for (const part of job2.parts || []) {
+          delete part.debridOrigin;
+          delete part.debridEdge;
+        }
         forgetRetry(job2);
         delete job2.retryAt;
         delete job2.busyRetries;

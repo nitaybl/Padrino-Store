@@ -27,11 +27,11 @@ import { colors } from '../ui/colors.js';
 import { HAIRLINE } from '../ui/tokens.js';
 import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/core';
 
-  var LABEL = { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.subtle, letterSpacing: 2 };
-  var BODY = { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 };
-  var TINT = { warn: [colors.warn, "#fde68a18"], info: [colors.info, "#a5f3fc14"] };
-  var CHIP_INK = { ok: colors.ok, warn: colors.warn, info: colors.info };
-  var CHIP_WASH = { ok: "#a7f3d018", warn: "#fde68a18", info: "#a5f3fc14" };
+  var label = () => ({ fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.subtle, letterSpacing: 2 });
+  var body = () => ({ fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 });
+  var tint = (tone) => tone === "warn" ? [colors.warn, colors.warn + "18"] : [colors.info, colors.info + "14"];
+  var chipInk = (tone) => tone === "ok" ? colors.ok : tone === "warn" ? colors.warn : colors.info;
+  var chipWash = (tone) => (tone === "info" ? colors.info + "14" : (tone === "ok" ? colors.ok : colors.warn) + "18");
   var NOTE_TEXT = 1200 - 44 - 18;
   var TIP_WIDTH = (1200 - 44) / 2;
   var TIP_TEXT = TIP_WIDTH - 9 - 16;
@@ -83,17 +83,17 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     const direct = isDirectKind(kind);
     const key = direct ? "tips.badge.direct" : "tips.badge.browser";
     const ink = direct ? colors.ok : colors.info;
-    const wash = direct ? "#a7f3d018" : "#a5f3fc14";
+    const wash = direct ? colors.ok + "18" : colors.info + "14";
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 36, borderRadius: 8, backgroundColor: wash, borderWidth: 1, borderColor: `${ink}33` }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: direct ? "download" : "globe", size: 18, color: ink }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: ink, letterSpacing: 0.5 }, children: t2(key) })
     ] });
   }
   function Note({ tone, icon, text }) {
-    const [ink, wash] = TINT[tone];
+    const [ink, wash] = tint(tone);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 16 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: wash, borderWidth: 1, borderColor: `${ink}22` }, children: /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 22, color: ink }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [BODY, { width: NOTE_TEXT, paddingTop: 5 }], children: text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: NOTE_TEXT, paddingTop: 5 }], children: text })
     ] });
   }
   // One numbered action of the browser flow: prose said what to do, a list is what the player
@@ -101,12 +101,12 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
   function Step({ number, text }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 14 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3, borderWidth: 1, borderColor: HAIRLINE }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.accent }, children: number }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [BODY, { flex: 1, paddingTop: 3 }], children: text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { flex: 1, paddingTop: 3 }], children: text })
     ] });
   }
   function Chip({ icon, text, tone }) {
-    const ink = CHIP_INK[tone] ?? CHIP_INK.info;
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, height: 34, borderRadius: 8, backgroundColor: CHIP_WASH[tone] ?? CHIP_WASH.info, borderWidth: 1, borderColor: `${ink}33` }, children: [
+    const ink = chipInk(tone);
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, height: 34, borderRadius: 8, backgroundColor: chipWash(tone), borderWidth: 1, borderColor: `${ink}33` }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 16, color: ink }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, color: ink, letterSpacing: 0.3 }, children: text })
     ] });
@@ -115,8 +115,8 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: TIP_WIDTH, flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16, borderRadius: 12, backgroundColor: colors.surface2, borderWidth: 1, borderColor: HAIRLINE }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 8, height: 8, borderRadius: 4, marginTop: 10, backgroundColor: colors.accent } }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: [BODY, { width: TIP_TEXT - 32, fontWeight: 600, color: colors.fg, fontSize: 20 }], children: title }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [BODY, { width: TIP_TEXT - 32, fontSize: 19, lineHeight: 27 }], children: body })
+        /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: TIP_TEXT - 32, fontWeight: 600, color: colors.fg, fontSize: 20 }], children: title }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: TIP_TEXT - 32, fontSize: 19, lineHeight: 27 }], children: body })
       ] })
     ] });
   }
@@ -184,18 +184,18 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
       return true;
     };
     return (
-      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: cancel, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#121110e0" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1340, maxHeight: 920, gap: 0, borderRadius: 20, borderWidth: 1, borderColor: "#e09f3e40", backgroundColor: colors.canvas, overflow: "hidden" }, children: [
+      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: cancel, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas + "e0" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1340, maxHeight: 920, gap: 0, borderRadius: 20, borderWidth: 1, borderColor: colors.accent + "40", backgroundColor: colors.canvas, overflow: "hidden" }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 48, paddingTop: 36, paddingBottom: 20, borderBottomWidth: 1, borderColor: HAIRLINE, backgroundColor: colors.surface }, children: [
           /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 24, color: colors.accent }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: LABEL, children: t2("tips.eyebrow").toLocaleUpperCase() }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: label(), children: t2("tips.eyebrow").toLocaleUpperCase() }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, letterSpacing: -0.9, lineHeight: 44 }, children: t2("tips.title") })
           ] }),
           /* @__PURE__ */ (0, jsx)(TypeBadge, { kind })
         ] }),
         /* @__PURE__ */ (0, jsx)(ScrollView, { style: { maxHeight: 700 }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 28, paddingBottom: 24, gap: 28 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 12 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: LABEL, children: t2("tips.downloading").toLocaleUpperCase() }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: label(), children: t2("tips.downloading").toLocaleUpperCase() }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 20, borderRadius: 14, backgroundColor: colors.surface, paddingHorizontal: 20, paddingVertical: 16, borderWidth: 1, borderColor: HAIRLINE }, children: [
               /* @__PURE__ */ (0, jsx)(Cover, { game, label: false, style: { width: 72, height: 72, borderRadius: 8, overflow: "hidden" } }),
               /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
@@ -207,11 +207,11 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
             chips.length ? /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, children: chips }) : null
           ] }),
           notes.length ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 12 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: LABEL, children: t2("tips.about").toLocaleUpperCase() }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: label(), children: t2("tips.about").toLocaleUpperCase() }),
             /* @__PURE__ */ (0, jsx)(View, { style: { gap: 10 }, children: notes.map((note) => /* @__PURE__ */ (0, jsx)(Note, { tone: note.tone, icon: note.icon, text: t2(`tips.note.${note.key}`, note.values) }, note.key)) })
           ] }) : null,
           steps.length ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 12 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: LABEL, children: t2("tips.howto").toLocaleUpperCase() }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: label(), children: t2("tips.howto").toLocaleUpperCase() }),
             /* @__PURE__ */ (0, jsx)(View, { style: { gap: 10 }, children: steps.map((number) => /* @__PURE__ */ (0, jsx)(Step, { number, text: t2(`tips.steps.${stepSet}.${number}`) }, number)) })
           ] }) : null,
           tipKeys.length ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 12 }, children: [

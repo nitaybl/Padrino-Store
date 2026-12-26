@@ -15,6 +15,7 @@ import { Icon } from '../ui/Icon.jsx';
 import { SectionHeader } from '../ui/SectionHeader.jsx';
 import { lightGame, unlight } from '../ui/lightBar.js';
 import { Text, View } from '@ps5-react/core';
+import { colors } from '../ui/colors.js';
 
   // Each chart ranks the whole catalog, with no preference for Archive.org's games: the most reviewed
   // and the best rated are five drawn on every launch from the fifteen at the top, then ranked, so
@@ -44,27 +45,27 @@ import { Text, View } from '@ps5-react/core';
   var thumb = { width: 66, height: 87, borderRadius: 9 };
   function Detail({ chart, game }) {
     const t2 = useT();
-    if (chart !== "rating") return /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92" }, children: DETAIL[chart](t2, game) });
+    if (chart !== "rating") return /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted }, children: DETAIL[chart](t2, game) });
     if (!game.ratingCount) return /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 6, flexDirection: "row", alignItems: "center", gap: 9 }, children: [
-      /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: "#f5f1ea", lineHeight: 30 }, children: String(game.metacritic ?? "\u2014") }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92" }, children: "Metacritic" })
+      /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: colors.fg, lineHeight: 30 }, children: String(game.metacritic ?? "\u2014") }) }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted }, children: "Metacritic" })
     ] });
     return /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 6, flexDirection: "row", alignItems: "center", gap: 9 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: [
         /* @__PURE__ */ (0, jsx)(Icon, { name: "star", size: 17, color: "#fbbf24", fill: "#fbbf24" }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: "#f5f1ea", lineHeight: 30 }, children: game.stars.toFixed(2) })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: colors.fg, lineHeight: 30 }, children: game.stars.toFixed(2) })
       ] }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92" }, children: t2("browse.reviews", { count: formatCount(game.ratingCount) }) })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted }, children: t2("browse.reviews", { count: formatCount(game.ratingCount) }) })
     ] });
   }
   function Row3({ rank, game, chart }) {
     const { rtl } = useLocale();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusFrame, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { width: 18, fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: String(rank) }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { width: 18, fontFamily: "Inter-Regular", fontSize: 21, color: colors.subtle, lineHeight: 30 }, children: String(rank) }),
       /* @__PURE__ */ (0, jsx)(Cover, { game, style: thumb, label: false }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { width: "100%", fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ea", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: latin(rtl, game.title) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { width: "100%", fontFamily: "Inter-Regular", fontSize: 21, color: colors.fg, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: latin(rtl, game.title) }),
         /* @__PURE__ */ (0, jsx)(Detail, { chart, game })
       ] })
     ] });
@@ -90,7 +91,7 @@ import { Text, View } from '@ps5-react/core';
                 lightGame(key, game);
               },
               onBlur: () => unlight(key),
-              style: (_state) => [{ position: "relative", marginHorizontal: -12, flexDirection: "row", alignItems: "center", gap: 21, borderRadius: 12, padding: 12 }, _state.focused ? { backgroundColor: "#1c1a17" } : null],
+              style: (_state) => [{ position: "relative", marginHorizontal: -12, flexDirection: "row", alignItems: "center", gap: 21, borderRadius: 12, padding: 12 }, _state.focused ? { backgroundColor: colors.surface } : null],
               children: /* @__PURE__ */ (0, jsx)(Row3, { rank: index + 1, game, chart: chart.id })
             },
             game.id

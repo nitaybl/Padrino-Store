@@ -1,25 +1,33 @@
 // reconstructed from the esbuild bundle in eboot.bin
+// MODIFIED: the activity speed is smoothed (EWMA) and the time left comes from createSteady
+// (downloads/eta.js), so the panel's numbers stop flickering.
 
+import { TAU_MS, createEwma, createSteady } from './eta.js';
 
-  var WINDOW_MS = 1e3;
   var WARMUP_MS = 3e3;
   function createActivity() {
-    let started = 0, recent2 = [], peak = 0, low = 0, total = 0, count = 0;
+    let started = 0, peak = 0, low = 0, total = 0, count = 0, smooth = null, steady = null;
     return (jobs, now) => {
       const moving = jobs.filter((job2) => job2.state === "downloading" || job2.state === "connecting");
       const sum = (pick2) => moving.reduce((sum2, job2) => sum2 + pick2(job2), 0);
-      let speed = 0;
+      let speed = 0, eta = null;
       if (!moving.length) {
         started = 0;
-        recent2 = [];
         peak = 0;
         low = 0;
         total = 0;
         count = 0;
+        smooth = null;
+        steady = null;
       } else {
-        started || (started = now);
-        recent2 = [...recent2.filter((sample) => now - sample.at < WINDOW_MS), { at: now, speed: sum((job2) => job2.bytesPerSecond || 0) }];
-        speed = recent2.reduce((sum2, sample) => sum2 + sample.speed, 0) / recent2.length;
+        if (!started) {
+          started = now;
+          smooth = createEwma({ tauMs: TAU_MS });
+          steady = createSteady();
+        }
+        speed = smooth(sum((job2) => job2.bytesPerSecond || 0), now);
+        const left = sum((job2) => Math.max(0, (job2.total || 0) - job2.written));
+        eta = steady(speed > 0 && left > 0 ? left / speed : null, now);
         if (now - started >= WARMUP_MS && speed) {
           peak = Math.max(peak, speed);
           low = low ? Math.min(low, speed) : speed;
@@ -30,6 +38,7 @@
       return {
         active: moving.length,
         speed,
+        eta,
         connections: sum((job2) => job2.connections || 0),
         left: sum((job2) => Math.max(0, (job2.total || 0) - job2.written)),
         peak,

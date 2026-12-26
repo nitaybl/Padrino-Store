@@ -4,6 +4,7 @@ import { jsx } from 'react/jsx-runtime';
 import { G, Path, Svg, View } from '@ps5-react/core';
 import { CAP2, WORDS } from './psLogotype.js';
 import { px } from './scale.js';
+import { colors } from './colors.js';
 
   var H = 18;
   var W = 44;
@@ -12,8 +13,8 @@ import { px } from './scale.js';
   var R = 2.5;
   var TYPE = 6.5;
   var STYLE = {
-    ps5: { fill: "#ffffff", ink: "#121110", edge: "none" },
-    ps4: { fill: "#121110b3", ink: "#ffffff", edge: "#ffffff" }
+    ps5: { fill: "#ffffff", ink: colors.canvas, edge: "none" },
+    ps4: { fill: colors.canvas + "b3", ink: "#ffffff", edge: "#ffffff" }
   };
   function segment(i, count) {
     const left = i === 0 ? null : i * W + GAP / 2, right = i === count - 1 ? null : (i + 1) * W - GAP / 2;

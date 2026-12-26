@@ -11,6 +11,7 @@ import { useT } from '../i18n/index.js';
 import { useNavActions } from '../state/nav.jsx';
 import { EASE_OUT } from '../ui/ease.js';
 import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
+import { colors } from '../ui/colors.js';
 
   var LETTERS = ["1234567890", "qwertyuiop", "asdfghjkl_", "zxcvbnm.-/"];
   var SYMBOLS = ["!@#$%^&*()", "-_=+[]{};:", "'\",.<>/?\\|", "~`"];
@@ -31,7 +32,7 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
   var KEY_TEXT_SMALL = { fontFamily: "Inter-Regular", fontSize: 27, lineHeight: 37 };
   function KeyLabel({ label, small, accent }) {
     const focused = useIsFocused();
-    return jsx(Text, { style: [small ? KEY_TEXT_SMALL : KEY_TEXT, { color: focused ? "#1a1408" : accent ? "#e09f3e" : "#f5f1ea" }], children: label });
+    return jsx(Text, { style: [small ? KEY_TEXT_SMALL : KEY_TEXT, { color: focused ? colors.accentFg : accent ? colors.accent : colors.fg }], children: label });
   }
   function Key({ label, width = KEY_W, small = false, accent = false, focusKey, autoFocus, onPress }) {
     return jsx(motion.View, {
@@ -43,8 +44,8 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
       transition: keyTween,
       whilePress: { scale: 0.95 },
       style: (state) => [
-        { width, height: KEY_H, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: accent ? "#26231f" : "#1c1a17" },
-        state.focused ? { backgroundColor: "#e09f3e" } : null
+        { width, height: KEY_H, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: accent ? colors.surface2 : colors.surface },
+        state.focused ? { backgroundColor: colors.accent } : null
       ],
       children: jsx(KeyLabel, { label, small, accent })
     });
@@ -89,16 +90,16 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
     const start = Math.max(0, field.cur - (SHOWN - 4));
     const before = field.text.slice(start, field.cur);
     const after = field.text.slice(field.cur, start + SHOWN);
-    const text = { fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 48, color: "#f5f1ea" };
+    const text = { fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 48, color: colors.fg };
     return jsx(FocusScope, { trap: true, autoFocus: true, onBack: () => {
       onClose();
       return true;
-    }, onAction, children: jsx(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#121110f2" }, children: jsxs(motion.View, { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: dialogEnter, style: { alignItems: "center", gap: 18 }, children: [
-      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 48, color: "#f5f1ea", numberOfLines: 1, ellipsizeMode: "tail" }, children: title }),
-      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 30, color: "#a39c92", numberOfLines: 2, ellipsizeMode: "tail" }, children: error2 || detail }),
-      jsxs(View, { style: { width: 760, height: 84, flexDirection: "row", alignItems: "center", paddingHorizontal: 24, borderRadius: 9, borderWidth: 3, borderColor: "#e09f3e", backgroundColor: "#26231f" }, children: [
+    }, onAction, children: jsx(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas + "f2" }, children: jsxs(motion.View, { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: dialogEnter, style: { alignItems: "center", gap: 18 }, children: [
+      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 48, color: colors.fg, numberOfLines: 1, ellipsizeMode: "tail" }, children: title }),
+      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 30, color: colors.muted, numberOfLines: 2, ellipsizeMode: "tail" }, children: error2 || detail }),
+      jsxs(View, { style: { width: 760, height: 84, flexDirection: "row", alignItems: "center", paddingHorizontal: 24, borderRadius: 9, borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.surface2 }, children: [
         jsx(Text, { style: text, children: before }),
-        jsx(View, { style: { width: 3, height: 44, backgroundColor: "#e09f3e" } }),
+        jsx(View, { style: { width: 3, height: 44, backgroundColor: colors.accent } }),
         jsx(Text, { style: text, children: after })
       ] }),
       jsxs(View, { style: { gap: GAP }, children: [
@@ -110,7 +111,7 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
           jsx(Key, { label: t2("passwordDialog.apply"), width: 300, small: true, accent: true, focusKey: keyKey(4, 3), onPress: apply })
         ] })
       ] }),
-      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#a39c92" }, children: t2("passwordDialog.controls") })
+      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: colors.muted }, children: t2("passwordDialog.controls") })
     ] }) }) });
   }
 

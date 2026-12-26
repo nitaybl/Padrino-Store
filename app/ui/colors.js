@@ -1,9 +1,12 @@
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: Padrino Store palette — warm black canvas, single gold accent (#e09f3e),
   // no stray brand blue. accentFg is the ink that sits ON gold.
+  // MODIFIED: the fields are rewritten in place by ui/themes.js when the player picks another
+  // theme in Settings; `rail` is the sidebar's own darker tone.
 
   var colors = {
     canvas: "#121110",
+    rail: "#0f0e0c",
     surface: "#1c1a17",
     surface2: "#26231f",
     surface3: "#302c27",

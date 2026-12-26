@@ -372,6 +372,8 @@ import { webURL } from './download-sources.js';
       const pending = service.hosts(http).then((list) => {
         const domains = [...new Set([...service.domains, ...list.filter((item) => typeof item === "string").map((item) => item.toLowerCase().replace(/^www\./, ""))])];
         live.set(service.id, { at: now(), domains });
+        // Kept on the service too, so covers() (the source picker's TorBox pill) sees the live list.
+        service.liveDomains = domains;
         log(`[debrid] ${service.name} lists ${domains.length} hosts`);
         return domains;
       }).catch((error) => {
@@ -469,4 +471,35 @@ import { webURL } from './download-sources.js';
     } };
   }
 
-export { DebridError, PATIENT_WAIT_MS, describeFailure, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };
+  // Whether a debrid service carries a hoster's link (the source picker's service pill): from the
+  // built-in list plus the live one once it has been read. Fast hosts are never asked about.
+  function covers(providerId, url) {
+    const service = PROVIDERS[providerId];
+    if (!service || typeof url !== "string") return false;
+    let host;
+    try {
+      host = hostOf(url);
+    } catch {
+      return false;
+    }
+    const domains = service.liveDomains || service.domains;
+    return !FAST.some((fast) => isHost(host, fast)) && domains.some((domain) => isHost(host, domain));
+  }
+
+  // TorBox hands out links on per-node hosts (nexus-NNN.<region>.tb-cdn.st etc.) capped at 20
+  // connections each; a node that goes away leaves that link dead. TorBox's two global edges serve
+  // any file of the account with the same path and token (only the host differs), so a dead link
+  // is tried there before the store gives the service up.
+  var TORBOX_EDGES = ["nexus.erth.tb-cdn.earth", "nexus.hare.tb-cdn.earth"];
+  function torboxEdgeCandidates(url) {
+    try {
+      const parsed = webURL(url);
+      if (!/\.tb-cdn\.(?:st|io|pw|to|earth)$/i.test(parsed.host)) return [];
+      const rest = url.slice(url.indexOf(parsed.host) + parsed.host.length);
+      return TORBOX_EDGES.filter((host) => host !== parsed.host).map((host) => ({ host, url: `https://${host}${rest}` }));
+    } catch {
+      return [];
+    }
+  }
+
+export { DebridError, PATIENT_WAIT_MS, PROVIDERS, TORBOX_EDGES, UNLOCK_WAIT_MS, covers, createDebridResolver, describeFailure, noteKind, providerInfo, torboxEdgeCandidates };

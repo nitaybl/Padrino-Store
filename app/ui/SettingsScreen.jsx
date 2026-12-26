@@ -33,6 +33,10 @@ import { ASKS, ORIGINAL, setForgeAsk, setForgeOriginal, useForgeState } from '..
 import { PROVIDERS as DEBRID_PROVIDERS, importKeyFile, maskKey, setDebridKey, setDebridProvider, useDebridSettings } from '../state/debrid-settings.js';
 import { providerInfo } from '../state/debrid.js';
 import { debridResolver } from '../state/downloads.js';
+import { UNITS as SPEED_UNITS, setSpeedUnit, useSpeedUnit } from '../state/speed-unit.js';
+import { formatSpeedLimit } from '../downloads/format.js';
+import { setTheme, themeOptions, useTheme } from './themes.js';
+import { QrCode } from './QrCode.jsx';
 import { URLDialog } from '../downloads/URLDialog.jsx';
 import { PhoneKeyDialog } from './PhoneKeyDialog.jsx';
 import { useNavActions } from '../state/nav.jsx';
@@ -82,8 +86,8 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
 
   function LanguageFace({ name, detail: detail2, checked, onAccent }) {
     const focused = useIsFocused();
-    const nameInk = onAccent ? colors.accentFg : "#f5f1ea";
-    const detailInk = onAccent ? "#1a1408cc" : focused ? colors.fg : colors.muted;
+    const nameInk = onAccent ? colors.accentFg : colors.fg;
+    const detailInk = onAccent ? colors.accentFg + "cc" : focused ? colors.fg : colors.muted;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: nameInk }, children: name }),
@@ -102,22 +106,65 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     return /* @__PURE__ */ (0, jsxs)(View, { focusKey: `settings:speed:${limit}`, autoFocus: chosen, onPress: () => setSpeedLimit(limit), style: { position: "relative", flex: limit ? 1 : 2, height: SEGMENT_H, borderRadius: RADIUS_PILL, backgroundColor: colors.surface2 }, children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
       /* @__PURE__ */ (0, jsx)(motion.View, { initial: false, animate: { opacity: chosen ? 1 : 0 }, transition: { type: "tween", duration: 0.22, ease: EASE_OUT }, style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.accent, borderRadius: RADIUS_PILL } }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: chosen ? colors.accentFg : colors.muted, numberOfLines: 1 }, children: limit ? String(limit) : t2("settings.speedUnlimited") }) })
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: chosen ? colors.accentFg : colors.muted, numberOfLines: 1 }, children: limit ? formatSpeedLimit(limit) : t2("settings.speedUnlimited") }) })
     ] });
   }
 
   function SpeedLimit() {
     const t2 = useT();
     const limit = useSpeedLimit();
+    // Subscribes the row to the speed unit setting so the limit text redraws in MB/s or Mbps.
+    useSpeedUnit();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.speedLimit") }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: limit ? t2("units.speed", { n: String(limit) }) : t2("settings.speedUnlimited") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: limit ? formatSpeedLimit(limit) : t2("settings.speedUnlimited") })
         ] }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.speedLimitDetail") })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: LIMITS.map((value) => /* @__PURE__ */ (0, jsx)(SpeedSegment, { limit: value, chosen: value === limit }, value)) })
+    ] });
+  }
+
+  // One segment of a two-way choice (the speed unit): filled with the accent when chosen.
+  function ChoiceSegment({ focusKey, label, chosen, onPress }) {
+    return /* @__PURE__ */ (0, jsxs)(View, { focusKey, onPress, style: { position: "relative", flex: 1, height: SEGMENT_H, borderRadius: RADIUS_PILL, backgroundColor: colors.surface2 }, children: [
+      /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
+      chosen ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.accent, borderRadius: RADIUS_PILL } }) : null,
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: chosen ? colors.accentFg : colors.muted, numberOfLines: 1 }, children: label }) })
+    ] });
+  }
+
+  // Speeds everywhere in the store (downloads panel, rows, charts): MB/s (1024**2 bytes a second,
+  // as the engine counts) or Mbps (megabits: bytes x 8 / 1e6), kept in settings.json.
+  function SpeedUnit() {
+    const t2 = useT();
+    const unit = useSpeedUnit();
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.speedUnit") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.speedUnitDetail") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: SPEED_UNITS.map((value) => /* @__PURE__ */ (0, jsx)(ChoiceSegment, { focusKey: `settings:unit:${value}`, label: t2(value === "mbps" ? "settings.unitMbps" : "settings.unitMbs"), chosen: value === unit, onPress: () => setSpeedUnit(value) }, value)) })
+    ] });
+  }
+
+  // The look of the store: one palette per theme (ui/themes.js rewrites colors in place; index.jsx
+  // redraws the shell under the new palette at once).
+  function ThemePick() {
+    const t2 = useT();
+    const current = useTheme();
+    const options = themeOptions();
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.theme") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: t2(`theme.${current}`) })
+        ] }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.themeDetail") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 6 }, children: options.map((option) => /* @__PURE__ */ (0, jsx)(ChoiceSegment, { focusKey: `settings:theme:${option.id}`, label: t2(`theme.${option.id}`), chosen: option.id === current, onPress: () => setTheme(option.id) }, option.id)) })
     ] });
   }
 
@@ -237,10 +284,17 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.remote") }),
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: t2(enabled ? "settings.on" : "settings.off") })
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.remoteDetail") }),
-        enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, lineHeight: 26, color: url ? colors.accent : colors.subtle }, children: url || t2("settings.remoteNoAddress") }) : null,
-        enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: error ? t2("settings.remoteFailed") : status === "connected" ? t2("settings.remoteConnected") : t2("settings.remoteWaiting") }) : null
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.remoteDetail") })
       ] }),
+      // While it is on: the QR to scan with the phone's camera and the address beside it (the page
+      // the phone opens — the console is on the same network).
+      enabled ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 22, paddingTop: 4 }, children: [
+        url ? /* @__PURE__ */ (0, jsx)(QrCode, { value: url, size: 200 }) : null,
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 8 }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, lineHeight: 26, color: url ? colors.accent : colors.subtle }, children: url || t2("settings.remoteNoAddress") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: error ? t2("settings.remoteFailed") : status === "connected" ? t2("settings.remoteConnected") : t2("settings.remoteWaiting") })
+        ] })
+      ] }) : null,
       /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: [true, false].map((value) => /* @__PURE__ */ (0, jsx)(OnOffSegment, { name: "remote", on: value, chosen: value === enabled, onPress: () => setPhoneControl(value) }, String(value))) })
     ] });
   }
@@ -421,7 +475,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     if (!status) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 4, paddingBottom: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: status.kind === "error" ? "alert" : "circleCheck", size: 20, color: status.kind === "error" ? colors.warn : colors.ok }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#a39c92", lineHeight: 26 }, children: status.text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: colors.muted, lineHeight: 26 }, children: status.text })
     ] });
   }
 
@@ -496,33 +550,36 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       { key: "language", icon: "languages", label: t2("language.title") },
       { key: "data", icon: "hardDrive", label: t2("settings.data") }
     ];
-    const general = /* @__PURE__ */ (0, jsxs)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 4 }, children: [
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SpeedLimit, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DiskForDownloads, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DeletePackages, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DeleteOriginal, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AfterDownload, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PkgMode, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AutoPowerOff, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PhoneControl, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.debridSection") }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DebridService, { status: debridStatus, setStatus: setDebridStatus, onAskKey: () => {
+    const general = /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 4 }, children: [
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SpeedLimit, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SpeedUnit, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DiskForDownloads, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DeletePackages, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DeleteOriginal, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(AfterDownload, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(PkgMode, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(AutoPowerOff, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(PhoneControl, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.debridSection") }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DebridService, { status: debridStatus, setStatus: setDebridStatus, onAskKey: () => {
         setDebridStatus(null);
         setAskingKey(true);
       }, onAskPhone: () => {
         setDebridStatus(null);
         setAskingPhone(true);
       } }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LightBar, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.sound") }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(Music, {}) })
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(LightBar, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.sound") }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(Music, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.appearance") }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(ThemePick, {}) })
     ] });
-    const language = /* @__PURE__ */ (0, jsxs)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 4 }, children: [
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code: "system", name: t2("language.system"), detail: nameOf(systemLocale()), checked: choice2 === null, onPress: () => pick2(null) }) }),
+    const language = /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 4 }, children: [
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code: "system", name: t2("language.system"), detail: nameOf(systemLocale()), checked: choice2 === null, onPress: () => pick2(null) }) }),
       LOCALES.map(
-        ({ code, name }) => /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code, name, detail: t2(`language.name.${code}`), checked: choice2 === code, onPress: () => pick2(code) }) }, code)
+        ({ code, name }) => /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code, name, detail: t2(`language.name.${code}`), checked: choice2 === code, onPress: () => pick2(code) }) }, code)
       )
     ] });
     // What the store can put right by itself: partial files of downloads that are gone, state the
@@ -586,17 +643,17 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         playError();
       }
     };
-    const data = /* @__PURE__ */ (0, jsxs)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 4 }, children: [
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { icon: "hardDrive", title: t2("settings.data"), detail: t2("settings.dataDetail") }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(StatusRow, { status }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:export", onPress: exportNow, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("backup.export"), detail: t2("backup.exportDetail"), checked: false }) }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:import", onPress: () => {
+    const data = /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 4 }, children: [
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { icon: "hardDrive", title: t2("settings.data"), detail: t2("settings.dataDetail") }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(StatusRow, { status }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:export", onPress: exportNow, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("backup.export"), detail: t2("backup.exportDetail"), checked: false }) }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:import", onPress: () => {
         setStatus(null);
         setView("backup");
       }, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("backup.import"), detail: t2("backup.importDetail"), checked: false }) }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:report", onPress: openReport, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reportBrokenLink"), detail: t2("settings.reportBrokenLinkDetail"), checked: false }) }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:repair", onPress: runRepair, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.repair"), detail: t2("settings.repairDetail"), checked: false }) }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:startover", armed: armedReset, onPress: startOver, onBlur: () => setArmedReset(false), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reset"), detail: t2("settings.resetDetail"), checked: false }) }) })
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:report", onPress: openReport, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reportBrokenLink"), detail: t2("settings.reportBrokenLinkDetail"), checked: false }) }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:repair", onPress: runRepair, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.repair"), detail: t2("settings.repairDetail"), checked: false }) }) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:startover", armed: armedReset, onPress: startOver, onBlur: () => setArmedReset(false), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reset"), detail: t2("settings.resetDetail"), checked: false }) }) })
     ] });
     const detail2 = view === "backup" ? /* @__PURE__ */ (0, jsx)(BackupList, { onImport: applyImport, onBack: () => setView("settings") }) : category === "general" ? general : category === "language" ? language : data;
     return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction: () => true, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1 }, children: [
@@ -604,9 +661,9 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
             /* @__PURE__ */ (0, jsx)(Icon, { name: "settings", size: 22, color: colors.accent }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f5f1ea", lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),

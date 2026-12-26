@@ -6,20 +6,20 @@ import { useLocale } from '../i18n/index.js';
 import { HINT, useHints } from './Legend.jsx';
 import { EASE_OUT } from './ease.js';
 import { FocusScope, ScrollView, Text, View, motion } from '@ps5-react/core';
+import { colors } from './colors.js';
 
   var enter = { type: "tween", duration: 0.28, ease: EASE_OUT };
-  var PANEL = { position: "absolute", right: 0, top: 0, bottom: 0, borderLeftWidth: 1, borderColor: "#e09f3e33", backgroundColor: "#121110" };
-  var PANEL_RTL = { position: "absolute", left: 0, top: 0, bottom: 0, borderRightWidth: 1, borderColor: "#e09f3e33", backgroundColor: "#121110" };
+  var panel = (rtl) => ({ position: "absolute", top: 0, bottom: 0, [rtl ? "left" : "right"]: 0, [rtl ? "borderRightWidth" : "borderLeftWidth"]: 1, borderColor: colors.accent + "33", backgroundColor: colors.canvas });
   var HINTS2 = [HINT.select, HINT.close];
   function SheetPanel({ style, children, initial, animate, exit, ...animation }) {
     const { rtl } = useLocale();
     const mirror = (values) => rtl && values?.x ? { ...values, x: -values.x } : values;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, children: [
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "#121110cc" } }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.canvas + "cc" } }),
       /* @__PURE__ */ (0, jsx)(
         motion.View,
         {
-          style: [rtl ? PANEL_RTL : PANEL, style],
+          style: [panel(rtl), style],
           initial: mirror(initial),
           animate: mirror(animate),
           exit: mirror(exit),
@@ -43,8 +43,8 @@ import { FocusScope, ScrollView, Text, View, motion } from '@ps5-react/core';
         transition: enter,
         children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6, paddingHorizontal: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f5f1ea", lineHeight: 42, letterSpacing: -0.75 }, children: title }),
-            subtitle ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: subtitle }) : null
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: colors.fg, lineHeight: 42, letterSpacing: -0.75 }, children: title }),
+            subtitle ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: subtitle }) : null
           ] }),
           /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children })
         ]

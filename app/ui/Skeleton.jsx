@@ -2,16 +2,17 @@
 
 import { jsx } from 'react/jsx-runtime';
 import { View, motion } from '@ps5-react/core';
+import { colors } from './colors.js';
 
-  var BLOCK = { backgroundColor: "#26231f", borderRadius: 9 };
+  var block = () => ({ backgroundColor: colors.surface2, borderRadius: 9 });
   var pulse = {
     initial: { opacity: 1 },
     animate: { opacity: 0.5 },
     transition: { type: "tween", duration: 0.9, ease: "easeInOut", repeat: Infinity, repeatType: "reverse" }
   };
   function Skeleton({ style, pulse: pulsing = false }) {
-    if (!pulsing) return /* @__PURE__ */ (0, jsx)(View, { style: [BLOCK, style] });
-    return /* @__PURE__ */ (0, jsx)(motion.View, { ...pulse, style: [BLOCK, style] });
+    if (!pulsing) return /* @__PURE__ */ (0, jsx)(View, { style: [block(), style] });
+    return /* @__PURE__ */ (0, jsx)(motion.View, { ...pulse, style: [block(), style] });
   }
 
 export { Skeleton };

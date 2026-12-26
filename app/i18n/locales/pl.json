@@ -844,5 +844,18 @@
     "downloads.debrid.limit": "{provider} odmówił na razie ({reason}): pobieranie z hosta.",
     "downloads.debrid.refused": "{provider} odrzucił ten link ({reason}): pobieranie z hosta.",
     "downloads.debrid.progress": "{provider} pobiera ten plik ({percent}): pobieranie zacznie się, gdy skończy.",
-    "downloads.debrid.size": "{provider} nie przyjmuje tak dużego pliku z tego hosta ({reason}): pobieranie z hosta."
+    "downloads.debrid.size": "{provider} nie przyjmuje tak dużego pliku z tego hosta ({reason}): pobieranie z hosta.",
+    "units.speedMbps": "{n} Mbps",
+    "settings.speedUnit": "Jednostka prędkości",
+    "settings.speedUnitDetail": "Jak pokazywać prędkość pobierania: MB/s (megabajty) czy Mbps (megabity).",
+    "settings.unitMbs": "MB/s",
+    "settings.unitMbps": "Mbps",
+    "settings.appearance": "Wygląd",
+    "settings.theme": "Motyw",
+    "settings.themeDetail": "Paleta kolorów całego sklepu.",
+    "theme.gold": "Złoty",
+    "theme.midnight": "Północ",
+    "theme.ember": "Żar",
+    "theme.emerald": "Szmaragd",
+    "theme.mono": "Mono"
 }

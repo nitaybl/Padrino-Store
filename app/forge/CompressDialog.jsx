@@ -19,7 +19,7 @@ import { FileSystem, FocusScope, Text, View } from '@ps5-react/core';
 import { packError, startPack } from './start-pack.js';
 import { PRESETS, levelValid, rootOf, stepLevel } from './options.js';
 
-  var TEXT = { fontFamily: "Inter-Regular", color: colors.fg };
+  var text = () => ({ fontFamily: "Inter-Regular", color: colors.fg });
   var TILE = 360;
   var CUSTOM = PRESETS.length;
 
@@ -36,11 +36,11 @@ import { PRESETS, levelValid, rootOf, stepLevel } from './options.js';
         /* @__PURE__ */ (0, jsx)(FocusRing, {}),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
           mark(selected),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, fontWeight: 600, letterSpacing: 1.5, color: colors.muted }, children: mode.toUpperCase() }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, fontWeight: 600, letterSpacing: 1.5, color: colors.muted }, children: mode.toUpperCase() }),
           recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: colors.ok }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, color: colors.accentInk }, children: t2("forge.recommended") }) }) : null
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 24, fontWeight: 600, lineHeight: 32 }, children: level === null ? t2("forge.option.custom") : t2(`forge.option.${mode}.${name}`) }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 18, color: colors.muted, lineHeight: 26 }, children: level === null ? t2("forge.option.custom.hint") : t2(`forge.option.${mode}.${name}.hint`) })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 24, fontWeight: 600, lineHeight: 32 }, children: level === null ? t2("forge.option.custom") : t2(`forge.option.${mode}.${name}`) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 18, color: colors.muted, lineHeight: 26 }, children: level === null ? t2("forge.option.custom.hint") : t2(`forge.option.${mode}.${name}.hint`) })
       ]
     });
   }
@@ -126,12 +126,12 @@ import { PRESETS, levelValid, rootOf, stepLevel } from './options.js';
         if (action === "r2") start();
         return true;
       },
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000d9" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1240, gap: 26, borderRadius: 24, borderWidth: 2, borderColor: "#e09f3e33", backgroundColor: colors.surface, paddingHorizontal: 56, paddingTop: 44, paddingBottom: 40 }, children: [
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000d9" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1240, gap: 26, borderRadius: 24, borderWidth: 2, borderColor: colors.accent + "33", backgroundColor: colors.surface, paddingHorizontal: 56, paddingTop: 44, paddingBottom: 40 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 40, fontWeight: 600, letterSpacing: -1, lineHeight: 48 }, children: t2("forge.ask.title") }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail" }, children: [title, space ? formatBytes(space.size) : ""].filter(Boolean).join(" \xB7 ") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 40, fontWeight: 600, letterSpacing: -1, lineHeight: 48 }, children: t2("forge.ask.title") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail" }, children: [title, space ? formatBytes(space.size) : ""].filter(Boolean).join(" \xB7 ") })
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: t2("forge.ask.body") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: t2("forge.ask.body") }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 20 }, children: [
           PRESETS.map((preset2, index) => /* @__PURE__ */ (0, jsx)(Choice, {
             focusKey: `forge:opt:${index}`,
@@ -171,11 +171,11 @@ import { PRESETS, levelValid, rootOf, stepLevel } from './options.js';
             }, codec))
           ] }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(View, { focusKey: "forge:level:down", onPress: () => step(-1), style: (state) => [{ width: 56, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3 }, state.focused ? { backgroundColor: colors.surface3, borderWidth: 2, borderColor: colors.accent } : null], children: [/* @__PURE__ */ (0, jsx)(FocusRing, {}), /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 30, fontWeight: 600 }, children: "\u2212" })] }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 34, fontWeight: 600, minWidth: 70, textAlign: "center" }, children: String(level) }),
-            /* @__PURE__ */ (0, jsx)(View, { focusKey: "forge:level:up", onPress: () => step(1), style: (state) => [{ width: 56, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3 }, state.focused ? { backgroundColor: colors.surface3, borderWidth: 2, borderColor: colors.accent } : null], children: [/* @__PURE__ */ (0, jsx)(FocusRing, {}), /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 30, fontWeight: 600 }, children: "+" })] })
+            /* @__PURE__ */ (0, jsx)(View, { focusKey: "forge:level:down", onPress: () => step(-1), style: (state) => [{ width: 56, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3 }, state.focused ? { backgroundColor: colors.surface3, borderWidth: 2, borderColor: colors.accent } : null], children: [/* @__PURE__ */ (0, jsx)(FocusRing, {}), /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 30, fontWeight: 600 }, children: "\u2212" })] }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 34, fontWeight: 600, minWidth: 70, textAlign: "center" }, children: String(level) }),
+            /* @__PURE__ */ (0, jsx)(View, { focusKey: "forge:level:up", onPress: () => step(1), style: (state) => [{ width: 56, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3 }, state.focused ? { backgroundColor: colors.surface3, borderWidth: 2, borderColor: colors.accent } : null], children: [/* @__PURE__ */ (0, jsx)(FocusRing, {}), /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 30, fontWeight: 600 }, children: "+" })] })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.muted, flex: 1, lineHeight: 27 }, children: t2(`forge.help.${mode}`) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, color: colors.muted, flex: 1, lineHeight: 27 }, children: t2(`forge.help.${mode}`) })
         ] }) : null,
         /* @__PURE__ */ (0, jsxs)(View, {
           focusKey: "forge:delete",
@@ -185,18 +185,18 @@ import { PRESETS, levelValid, rootOf, stepLevel } from './options.js';
             /* @__PURE__ */ (0, jsx)(FocusRing, {}),
             /* @__PURE__ */ (0, jsx)(View, { style: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 2, borderColor: remove ? colors.fg : colors.subtle, backgroundColor: remove ? colors.fg : "transparent" }, children: remove ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", size: 22, color: colors.accentFg }) : null }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-              /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 22, fontWeight: 600 }, children: t2("forge.ask.deleteOriginal") }),
-              /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.subtle }, children: t2(originalDetail) })
+              /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 22, fontWeight: 600 }, children: t2("forge.ask.deleteOriginal") }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, color: colors.subtle }, children: t2(originalDetail) })
             ] })
           ]
         }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
-          space ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 20, color: colors.muted }, children: t2("forge.space.free", { n: free === null ? "\u2014" : formatBytes(free) }) }) : null,
-          space && remove ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 20, color: colors.muted }, children: t2("forge.space.frees", { n: formatBytes(space.size) }) }) : null,
-          space && !fits ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 20, color: colors.warn }, children: t2("forge.space.need", { n: formatBytes(space.size) }) }) : null,
-          /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.subtle, lineHeight: 27 }, children: t2("forge.help.tradeoff") })
+          space ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 20, color: colors.muted }, children: t2("forge.space.free", { n: free === null ? "\u2014" : formatBytes(free) }) }) : null,
+          space && remove ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 20, color: colors.muted }, children: t2("forge.space.frees", { n: formatBytes(space.size) }) }) : null,
+          space && !fits ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 20, color: colors.warn }, children: t2("forge.space.need", { n: formatBytes(space.size) }) }) : null,
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 19, color: colors.subtle, lineHeight: 27 }, children: t2("forge.help.tradeoff") })
         ] }),
-        error2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 21, color: colors.warn, lineHeight: 30 }, children: error2 }) : null,
+        error2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { ...text(), fontSize: 21, color: colors.warn, lineHeight: 30 }, children: error2 }) : null,
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18, justifyContent: "flex-end" }, children: [
           /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "layers", label: busy ? t2(preparing ? "forge.auto.starting" : "forge.ask.packing") : t2("forge.ask.start"), autoFocus: true, onPress: start }),
           /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2("forge.ask.later"), onPress: onClose })

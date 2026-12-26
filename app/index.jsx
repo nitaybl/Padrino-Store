@@ -25,6 +25,8 @@ import { loadList, saveList } from './state/saved.js';
 import { StoreFreeze, StoreProvider, useStoreActions, useStoreState } from './state/store.jsx';
 import { Sidebar, SIDEBAR_W } from './ui/Sidebar.jsx';
 import { SettingsScreen } from './ui/SettingsScreen.jsx';
+import { colors } from './ui/colors.js';
+import { useTheme } from './ui/themes.js';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
   import { UpdateDialog } from './ui/UpdateDialog.jsx';
@@ -168,7 +170,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
     return (
       // Arabic and Urdu mirror every row and right-align every paragraph from here.
-      /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: "#121110" }, { direction: rtl ? "rtl" : "ltr" }], children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: colors.canvas }, { direction: rtl ? "rtl" : "ltr" }], children: [
         /* @__PURE__ */ (0, jsxs)(Sidebar, { children: [
           /* @__PURE__ */ (0, jsx)(BrowseLayer, { shown: onBrowse }),
           keepHomebrew ? /* @__PURE__ */ (0, jsx)(HomebrewLayer, { shown: onHomebrew }) : null,
@@ -203,11 +205,14 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   // ever waits on: the Gate shows the startup notice while this build has not been seen, and
   // mounts the store straight after.
   function Boot() {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: "#121110" }, children: [
+    // Subscribes the shell to the theme and keys Gate on it: picking another theme in Settings
+    // redraws every screen under the new palette at once (ui/themes.js).
+    const theme = useTheme();
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: colors.canvas }, children: [
       // The music lives above the Gate: it plays while the startup notice is up and never unmounts
       // on the way into the store (Bgm.jsx: unmounting closes the player).
       /* @__PURE__ */ (0, jsx)(Bgm, {}),
-      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, {}) }) }) })
+      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, { key: theme }) }) }) })
     ] });
   }
   // Which build wrote this session of app.log: a draft rebuilt with the same version is otherwise

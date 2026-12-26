@@ -5,6 +5,7 @@ import { jsx } from 'react/jsx-runtime';
 import { Path, Svg } from '@ps5-react/core';
 import { useLocale } from '../i18n/index.js';
 import { px } from './scale.js';
+import { colors } from './colors.js';
 
   var ring = (cx, cy, r) => `M${cx + r} ${cy}a${r} ${r} 0 1 1-${2 * r} 0a${r} ${r} 0 1 1 ${2 * r} 0`;
   var ICONS = {
@@ -73,7 +74,7 @@ import { px } from './scale.js';
     ]
   };
   var MIRRORED = { chevronLeft: "chevronRight", chevronRight: "chevronLeft", arrowLeft: "arrowRight" };
-  function Icon({ name, size = 16, color = "#f5f1ea", fill: fill2 = "none", strokeWidth = 2, fixed = false }) {
+  function Icon({ name, size = 16, color = colors.fg, fill: fill2 = "none", strokeWidth = 2, fixed = false }) {
     const { rtl } = useLocale();
     const drawn = rtl && !fixed ? MIRRORED[name] ?? name : name;
     return /* @__PURE__ */ (0, jsx)(Svg, { width: px(size), height: px(size), viewBox: "0 0 24 24", children: ICONS[drawn].map((d) => /* @__PURE__ */ (0, jsx)(
