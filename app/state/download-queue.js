@@ -1110,7 +1110,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const connFail = viaDebrid && !refused && !browser && CONN_FAILURE.test(failure);
         const edge = connFail && job2.state !== "pausing" && !job2.cancelling ? advanceDebridEdge(job2) : null;
         if (edge) {
-          job2.debridNote = { kind: "refused", provider: partOptions(job2).debrid, reason: `host unreachable, trying ${edge}` };
+          // No fallback note: the row simply carries on downloading now via the edge host.
+          job2.debridNote = null;
           job2.state = "queued";
           job2.error = "";
         }
