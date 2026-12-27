@@ -857,5 +857,13 @@
     "theme.midnight": "Medianoche",
     "theme.ember": "Brasa",
     "theme.emerald": "Esmeralda",
-    "theme.mono": "Mono"
+    "theme.mono": "Mono",
+    "settings.connections": "Conexiones de debrid",
+    "settings.connectionsDetail": "Conexiones paralelas que puede usar un enlace debrid. Auto da 1 a TorBox (sus nodos CDN cortan la transferencia con más) y 16 a los demás servicios. Elige 1 si un servicio sigue cortando el enlace.",
+    "settings.connectionsAuto": "Auto",
+    "settings.redesign": "Interfaz rediseñada",
+    "settings.redesignDetail": "El aspecto estudio: barra de navegación superior, bordes más rectos, diseños editoriales y su propia paleta. Desactívalo para volver a la interfaz clásica y sus temas.",
+    "settings.debridFallback": "Servicio debrid alternativo",
+    "settings.debridFallbackDetail": "Si el primer servicio no admite el servidor o rechaza el enlace, prueba un segundo servicio antes de volver al enlace propio del servidor.",
+    "settings.debridFallbackChoose": "Servicio alternativo"
 }

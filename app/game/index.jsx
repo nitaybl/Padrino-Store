@@ -24,6 +24,7 @@ import { GameCard, useFavoriteAction } from '../ui/GameCard.jsx';
 import { SectionHeader } from '../ui/SectionHeader.jsx';
 import { lightGame, unlight } from '../ui/lightBar.js';
 import { playNotify } from '../ui/sounds.js';
+import { isRedesign } from '../state/ui-mode.js';
 import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/core';
 import { colors } from '../ui/colors.js';
 
@@ -86,6 +87,8 @@ import { colors } from '../ui/colors.js';
       }
     }, [game.id]);
     const onAction = useFavoriteAction(game);
+    const redesigned = isRedesign();
+    const gutter = redesigned ? 64 : 48;
     const back2 = () => {
       onBack();
       return true;
@@ -93,9 +96,9 @@ import { colors } from '../ui/colors.js';
     return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { position: "relative", flex: 1 }, children: [
       /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1 }, children: [
         /* @__PURE__ */ (0, jsx)(GameHero, { onRequestDialog: setDialog, game, download, onBack, onDownloaded: () => setToast("complete") }),
-        /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 60, paddingBottom: 96 }, children: [
-          /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 84 }, children: [
-            /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1052, gap: 84 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: gutter, paddingTop: redesigned ? 48 : 60, paddingBottom: 96 }, children: [
+          /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: redesigned ? 64 : 84 }, children: [
+            /* @__PURE__ */ (0, jsxs)(View, { style: { width: redesigned ? 1124 : 1052, gap: redesigned ? 64 : 84 }, children: [
               game.shots.length > 0 ? /* @__PURE__ */ (0, jsx)(MediaGallery, { shots: game.shots, nextDown: about.length > 0 ? "game:about" : void 0, onOpen: setViewing }) : null,
               about.length > 0 ? /* @__PURE__ */ (0, jsx)(About, { paragraphs: about }) : null,
               game.features.length > 0 ? /* @__PURE__ */ (0, jsx)(Features, { features: game.features }) : null

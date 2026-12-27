@@ -78,18 +78,21 @@ function jobView(job) {
  * @param {{remote: {start: Function, publish: Function, poll: Function, stop: Function},
  *   queue: () => {snapshot: Function, pause: Function, resume: Function, remove: Function, enqueue: Function},
  *   texts: () => object, roots: () => string[], chosen?: () => string|null,
- *   pkgMode?: () => string, debrid?: () => {provider: string|null, key: string},
- *   setDebridKey?: (key: string) => void, providerName?: (id: string|null) => string,
+ *   pkgMode?: () => string, debrid?: () => {provider: string|null, key: string,
+ *   fallback?: {enabled: boolean, provider: string|null, key: string}},
+ *   setDebridKey?: (key: string) => void, setDebridFallbackKey?: (key: string) => void,
+ *   providerName?: (id: string|null) => string,
  *   log?: Function, timers?: {setInterval: Function, clearInterval: Function}, tickMs?: number}} deps
  */
 export function createRemoteControl({remote, queue, texts, roots, chosen, pkgMode, debrid, setDebridKey,
-  providerName, log = (line) => console.log(line), timers = globalThis, tickMs = 1000}) {
+  setDebridFallbackKey, providerName, log = (line) => console.log(line), timers = globalThis, tickMs = 1000}) {
   var served = null;      // {url, token} once the server is listening
   var timer = null;
   var last = "";          // the last JSON published: a page is republished only when it changed
   var status = "waiting"; // waiting: no page on it; connected: one loaded and asking for state
   var error = "";
   var debridSetup = false;
+  var debridRole = "primary"; // which key the TV is asking for: the first service or the fallback
   var debridError = "";
   var debridSaved = false;
   var listeners = new Set();
@@ -106,12 +109,15 @@ export function createRemoteControl({remote, queue, texts, roots, chosen, pkgMod
   // is already stored, and the last save error. The key itself never leaves the console.
   function debridView() {
     const settings = typeof debrid === "function" ? debrid() : {provider: null, key: ""};
-    const provider = settings && settings.provider ? settings.provider : null;
+    const fallback = settings && settings.fallback ? settings.fallback : null;
+    const fromFallback = debridRole === "fallback";
+    const provider = fromFallback ? (fallback && fallback.provider ? fallback.provider : null) : settings && settings.provider ? settings.provider : null;
     return {
       setup: debridSetup,
+      role: debridRole,
       provider,
       providerName: typeof providerName === "function" ? providerName(provider) : "",
-      hasKey: Boolean(settings && settings.key),
+      hasKey: Boolean(fromFallback ? fallback && fallback.key : settings && settings.key),
       saved: debridSaved,
       error: debridError
     };
@@ -152,7 +158,8 @@ export function createRemoteControl({remote, queue, texts, roots, chosen, pkgMod
   // A key pasted on the phone, only while the TV is showing the setup QR. Empty is refused
   // so a stray save cannot wipe a key the console already holds.
   function saveKey(value) {
-    if (!debridSetup || typeof setDebridKey !== "function") return;
+    const setter = debridRole === "fallback" ? setDebridFallbackKey : setDebridKey;
+    if (!debridSetup || typeof setter !== "function") return;
     const trimmed = String(value ?? "").trim();
     if (!trimmed) {
       debridError = "empty";
@@ -161,7 +168,7 @@ export function createRemoteControl({remote, queue, texts, roots, chosen, pkgMod
       return;
     }
     try {
-      setDebridKey(trimmed);
+      setter(trimmed);
       debridError = "";
       debridSaved = true;
     } catch (cause) {
@@ -293,9 +300,11 @@ export function createRemoteControl({remote, queue, texts, roots, chosen, pkgMod
       return () => listeners.delete(listener);
     },
     tick,
-    /** The TV is waiting for a key from the phone: the page shows the form, and a save is taken. */
-    setDebridSetup(value) {
+    /** The TV is waiting for a key from the phone: the page shows the form, and a save is taken.
+     *  `role` is "primary" (the default) or "fallback". */
+    setDebridSetup(value, role = "primary") {
       debridSetup = Boolean(value);
+      debridRole = role === "fallback" ? "fallback" : "primary";
       if (!debridSetup) {
         debridError = "";
         debridSaved = false;

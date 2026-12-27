@@ -13,6 +13,8 @@ import { CdnMark } from './CdnAura.jsx';
 import { Cover } from './Cover.jsx';
 import { Icon } from './Icon.jsx';
 import { colors } from './colors.js';
+import { HAIRLINE } from './tokens.js';
+import { isRedesign } from '../state/ui-mode.js';
 import { EASE_OUT } from './ease.js';
 import { lightGame, unlight } from './lightBar.js';
 import { canScale, px } from './scale.js';
@@ -55,7 +57,8 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
     if (wished && !last.current) added.current += 1;
     last.current = wished;
     if (!wished) return null;
-    return /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 12, top: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: colors.canvas + "bf" }, children: /* @__PURE__ */ (0, jsx)(
+    const redesigned = isRedesign();
+    return /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: redesigned ? 10 : 12, top: redesigned ? 10 : 12, width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: redesigned ? 4 : 14999, backgroundColor: colors.canvas + "bf" }, children: /* @__PURE__ */ (0, jsx)(
       motion.View,
       {
         initial: added.current ? { scale: 1.7 } : false,
@@ -83,9 +86,13 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
   }
   function Details({ game, focused, box }) {
     const { rtl } = useLocale();
+    const redesigned = isRedesign();
+    const genreStyle = redesigned
+      ? { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, letterSpacing: 1.2, color: focused ? colors.accent : colors.subtle, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }
+      : { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 };
     return /* @__PURE__ */ (0, jsxs)(View, { style: [{ height: 144, paddingTop: 15 }, box.text], children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: game.genres[0] ? genreLabel(game.genres[0]) : game.platform.toUpperCase() }),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, height: 60, paddingRight: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: colors.fg + "e6", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: colors.fg } : null], children: latin(rtl, game.title) }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: genreStyle, children: game.genres[0] ? genreLabel(game.genres[0]) : game.platform.toUpperCase() }),
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, height: 60, paddingRight: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: redesigned ? 700 : 600, color: colors.fg + "e6", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: colors.fg } : null], children: latin(rtl, game.title) }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 9, height: 30, flexDirection: "row", alignItems: "center", gap: 12 }, children: [
         game.stars != null && /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: [
           /* @__PURE__ */ (0, jsx)(Icon, { name: "star", size: 15, color: "#fbbf24", fill: "#fbbf24" }),
@@ -100,17 +107,18 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
     const { rtl } = useLocale();
     const t2 = useT();
     const focused = useIsFocused();
+    const redesigned = isRedesign();
     const box = boxOf(width, detailed);
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsxs)(
         motion.View,
         {
-          style: [{ borderRadius: 12, backgroundColor: colors.surface }, box.tile],
+          style: [{ borderRadius: redesigned ? 4 : 12, backgroundColor: colors.surface, ...(redesigned ? { borderWidth: 1, borderColor: focused ? colors.accent : HAIRLINE } : null) }, box.tile],
           initial: false,
-          animate: focused ? lift : rest,
+          animate: focused ? redesigned ? { y: -4 } : lift : rest,
           transition: focusMotion,
           children: [
-            /* @__PURE__ */ (0, jsx)(Cover, { game, style: box.cover, defer: deferArt }),
+            /* @__PURE__ */ (0, jsx)(Cover, { game, style: redesigned ? { ...box.cover, borderRadius: 4 } : box.cover, defer: deferArt }),
             /* @__PURE__ */ (0, jsx)(WishBadge, { id: game.id }),
             // The community ZSTD catalog's mark, opposite the wishlist's: a game whose rows carry
             // source "zstd-catalog" (state/catalog.js sets the flag).
@@ -127,8 +135,8 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
         }
       ),
       caption ?? (detailed ? /* @__PURE__ */ (0, jsx)(Details, { game, focused, box }) : /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [[{ marginTop: 18, fontFamily: "Inter-Regular", fontSize: 23, color: colors.fg + "d9", numberOfLines: 1, ellipsizeMode: "tail" }, focused ? { color: colors.fg } : null], box.text], children: latin(rtl, game.title) }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [{ marginTop: 3, fontFamily: "Inter-Regular", fontSize: 21, color: colors.subtle, numberOfLines: 1, ellipsizeMode: "tail" }, box.text], children: game.genres.slice(0, 2).map(genreLabel).join(" \xB7 ") })
+        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [[{ marginTop: redesigned ? 14 : 18, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: redesigned ? 600 : void 0, color: colors.fg + "d9", numberOfLines: 1, ellipsizeMode: "tail" }, focused ? { color: colors.fg } : null], box.text], children: latin(rtl, game.title) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [redesigned ? { marginTop: 3, fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, letterSpacing: 1, color: colors.subtle, numberOfLines: 1, ellipsizeMode: "tail" } : { marginTop: 3, fontFamily: "Inter-Regular", fontSize: 21, color: colors.subtle, numberOfLines: 1, ellipsizeMode: "tail" }, box.text], children: game.genres.slice(0, 2).map(genreLabel).join(" \xB7 ") })
       ] }))
     ] });
   }

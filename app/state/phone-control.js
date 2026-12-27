@@ -3,7 +3,7 @@ import { Remote } from '@ps5-react/core';
 import { downloadQueue, storageRoots } from './downloads.js';
 import { downloadRoot } from './download-root.js';
 import { pkgMode } from './pkg-mode.js';
-import { debridSettings, setDebridKey } from './debrid-settings.js';
+import { debridSettings, setDebridFallbackKey, setDebridKey } from './debrid-settings.js';
 import { providerInfo } from './debrid.js';
 import { loadList, saveList } from './saved.js';
 import { createRemoteControl, pageTexts } from './remote-control.js';
@@ -16,6 +16,7 @@ import { createRemoteControl, pageTexts } from './remote-control.js';
   var control = null;
   var on = loadList(SETTINGS, "settings").remote === true;
   var holds = 0;
+  var holdRole = "primary";
   var listeners = /* @__PURE__ */ new Set();
 
   function phoneControl() {
@@ -27,6 +28,7 @@ import { createRemoteControl, pageTexts } from './remote-control.js';
       pkgMode,
       debrid: debridSettings,
       setDebridKey,
+      setDebridFallbackKey,
       providerName: (id) => providerInfo(id)?.name || "",
       roots: () => {
         try {
@@ -51,16 +53,18 @@ import { createRemoteControl, pageTexts } from './remote-control.js';
 
   // Debrid setup borrows the same server without writing the Phone control setting: the QR
   // dialog holds it while it is open, and lets it go when it closes, unless the setting is on.
-  function holdRemote() {
+  // `role` says which key the phone form saves: "primary" (default) or "fallback".
+  function holdRemote(role = "primary") {
     holds += 1;
+    holdRole = role === "fallback" ? "fallback" : "primary";
     const snap = phoneControl().start();
-    phoneControl().setDebridSetup(true);
+    phoneControl().setDebridSetup(true, holdRole);
     return snap;
   }
 
   function releaseRemote() {
     if (holds > 0) holds -= 1;
-    phoneControl().setDebridSetup(holds > 0);
+    phoneControl().setDebridSetup(holds > 0, holdRole);
     if (!on && holds === 0) phoneControl().stop();
     return phoneControl().snapshot();
   }

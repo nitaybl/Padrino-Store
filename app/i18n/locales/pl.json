@@ -857,5 +857,13 @@
     "theme.midnight": "Północ",
     "theme.ember": "Żar",
     "theme.emerald": "Szmaragd",
-    "theme.mono": "Mono"
+    "theme.mono": "Mono",
+    "settings.connections": "Połączenia debrid",
+    "settings.connectionsDetail": "Równoległe połączenia, których może użyć link debrid. Auto daje TorBox 1 (jego węzły CDN przerywają transfer przy większej liczbie), a pozostałym usługom 16. Wybierz 1, jeśli usługa wciąż zrywa połączenie.",
+    "settings.connectionsAuto": "Auto",
+    "settings.redesign": "Interfejs po redesignie",
+    "settings.redesignDetail": "Wygląd studyjny: górny pasek nawigacji, ostrzejsze krawędzie, układy redakcyjne i własna paleta. Wyłącz, aby wrócić do klasycznego interfejsu i motywów.",
+    "settings.debridFallback": "Zapasowa usługa debrid",
+    "settings.debridFallbackDetail": "Jeśli pierwsza usługa nie obsługuje hosta lub odrzuci link, wypróbuj drugą usługę, zanim wrócisz do linku samego hosta.",
+    "settings.debridFallbackChoose": "Usługa zapasowa"
 }

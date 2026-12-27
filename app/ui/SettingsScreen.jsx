@@ -2,6 +2,7 @@
 // Replaces the old SideSheet overlay with a console-native layout.
 
 import '../assets/Inter-Regular.ttf';
+import '../assets/JetBrainsMono-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useState } from 'react';
 import { chooseLanguage, languageChoice, systemLocale, useT } from '../i18n/index.js';
@@ -30,11 +31,13 @@ import { MODES, setPkgMode, usePkgMode } from '../state/pkg-mode.js';
 import { setAutoPowerOff, useAutoPowerOff } from '../state/auto-power-off.js';
 import { setPhoneControl, usePhoneControl } from '../state/phone-control.js';
 import { ASKS, ORIGINAL, setForgeAsk, setForgeOriginal, useForgeState } from '../state/forge-ask.js';
-import { PROVIDERS as DEBRID_PROVIDERS, importKeyFile, maskKey, setDebridKey, setDebridProvider, useDebridSettings } from '../state/debrid-settings.js';
+import { PROVIDERS as DEBRID_PROVIDERS, importKeyFile, maskKey, setDebridFallbackEnabled, setDebridFallbackKey, setDebridFallbackProvider, setDebridKey, setDebridProvider, useDebridSettings } from '../state/debrid-settings.js';
 import { providerInfo } from '../state/debrid.js';
 import { debridResolver } from '../state/downloads.js';
+import { CHOICES as CONNECTION_CHOICES, setDebridConnections, useDebridConnections } from '../state/debrid-connections.js';
 import { UNITS as SPEED_UNITS, setSpeedUnit, useSpeedUnit } from '../state/speed-unit.js';
 import { formatSpeedLimit } from '../downloads/format.js';
+import { setRedesign, useRedesign } from '../state/ui-mode.js';
 import { setTheme, themeOptions, useTheme } from './themes.js';
 import { QrCode } from './QrCode.jsx';
 import { URLDialog } from '../downloads/URLDialog.jsx';
@@ -54,20 +57,22 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
   // store's own form straight away and the form asks for the game and the address.
   var REPORT_URL = "https://github.com/B4ckd0orl/Padrino-Store/issues/new?template=broken-link.yml&title=%5BBroken%20link%5D%20";
 
-  function CategoryRow({ icon, label, detail: detail2, current, focusKey, autoFocus, onPress }) {
+  function CategoryRow({ icon, label, detail: detail2, current, focusKey, autoFocus, onPress, index }) {
     const focused = useIsFocused();
+    const redesigned = useRedesign();
     return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, style: (_state) => [
-      { position: "relative", height: ROW_H, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: RADIUS_CARD, paddingHorizontal: 18, marginHorizontal: 12, marginBottom: 4 },
-      current ? { backgroundColor: colors.surface2 } : null,
+      { position: "relative", height: redesigned ? 64 : ROW_H, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: RADIUS_CARD, paddingHorizontal: redesigned ? 16 : 18, marginHorizontal: redesigned ? 0 : 12, marginBottom: redesigned ? 6 : 4 },
+      current ? { backgroundColor: colors.surface2, ...(redesigned ? { borderWidth: 1, borderColor: colors.surface3 } : null) } : null,
       _state.focused && !current ? { backgroundColor: colors.surface } : null
     ], children: [
-      current ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 14, bottom: 14, left: 0, width: 3, borderRadius: 2, backgroundColor: colors.accent } }) : null,
+      current ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: redesigned ? 12 : 14, bottom: redesigned ? 12 : 14, left: 0, width: 3, borderRadius: redesigned ? 0 : 2, backgroundColor: colors.accent } }) : null,
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
       /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 20, color: current || focused ? colors.accent : colors.subtle }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: current ? colors.fg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: redesigned ? 700 : 600, color: current ? colors.fg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
         detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
-      ] })
+      ] }),
+      redesigned && index != null ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, fontWeight: 700, color: current ? colors.accent : colors.subtle, letterSpacing: 0.8 }, children: String(index + 1).padStart(2, "0") }) : null
     ] });
   }
 
@@ -148,6 +153,32 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: SPEED_UNITS.map((value) => /* @__PURE__ */ (0, jsx)(ChoiceSegment, { focusKey: `settings:unit:${value}`, label: t2(value === "mbps" ? "settings.unitMbps" : "settings.unitMbs"), chosen: value === unit, onPress: () => setSpeedUnit(value) }, value)) })
     ] });
+  }
+
+  // Parallel connections a debrid link may open: auto gives TorBox 1 (its CDN nodes kill a
+  // transfer on too many connections) and the other services 16; the player can pin any value.
+  function ConnectionsPick() {
+    const t2 = useT();
+    const value = useDebridConnections();
+    const label = (choice) => choice === "auto" ? t2("settings.connectionsAuto") : String(choice);
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.connections") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: label(value) })
+        ] }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.connectionsDetail") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: CONNECTION_CHOICES.map((choice) => /* @__PURE__ */ (0, jsx)(ChoiceSegment, { focusKey: `settings:connections:${choice}`, label: label(choice), chosen: choice === value, onPress: () => setDebridConnections(choice) }, String(choice))) })
+    ] });
+  }
+
+  // The opt-in studio interface (state/ui-mode.js): on redraws the whole shell in the redesigned
+  // look, off returns to the classic gold rail and the themes below.
+  function RedesignPick() {
+    const t2 = useT();
+    const on = useRedesign();
+    return /* @__PURE__ */ (0, jsx)(ToggleRow, { name: "redesign", label: t2("settings.redesign"), detail: t2("settings.redesignDetail"), on, onChange: setRedesign });
   }
 
   // The look of the store: one palette per theme (ui/themes.js rewrites colors in place; index.jsx
@@ -391,10 +422,14 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
   }
 
   // The debrid service (state/debrid-settings.js): Off or one of the four, laid out like the PKG row.
-  function DebridSegment({ provider, chosen }) {
+  // The first service or the fallback: Off + the four services for the first row, the other three
+  // for the fallback (a fallback is always another service, never the same one twice).
+  function DebridSegment({ provider, chosen, role = "primary" }) {
     const t2 = useT();
     const label = provider ? providerInfo(provider).name : t2("settings.debridOff");
-    return /* @__PURE__ */ (0, jsxs)(View, { focusKey: `settings:debrid:${provider ?? "off"}`, autoFocus: chosen, onPress: () => setDebridProvider(provider), style: { position: "relative", flex: 1, height: SEGMENT_H, borderRadius: RADIUS_PILL, backgroundColor: colors.surface2 }, children: [
+    const key = role === "fallback" ? `settings:fallback-provider:${provider ?? "off"}` : `settings:debrid:${provider ?? "off"}`;
+    const press = () => role === "fallback" ? setDebridFallbackProvider(provider) : setDebridProvider(provider);
+    return /* @__PURE__ */ (0, jsxs)(View, { focusKey: key, autoFocus: chosen, onPress: press, style: { position: "relative", flex: 1, height: SEGMENT_H, borderRadius: RADIUS_PILL, backgroundColor: colors.surface2 }, children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
       /* @__PURE__ */ (0, jsx)(motion.View, { initial: false, animate: { opacity: chosen ? 1 : 0 }, transition: { type: "tween", duration: 0.22, ease: EASE_OUT }, style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.accent, borderRadius: RADIUS_PILL } }),
       /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: chosen ? colors.accentFg : colors.muted, numberOfLines: 1 }, children: label }) })
@@ -405,11 +440,14 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
   // pasted on a phone after scanning a QR (onAskPhone), or read from a padrino-debrid.txt on a USB
   // drive; then a check that asks the service whose key it is. The key is shown masked. Nothing
   // here downloads: the queue asks the service on its own (state/download-sources.js) once the key is set.
+  // Under it the optional fallback service: a checkbox, another service, and its own key.
   function DebridService({ onAskKey, onAskPhone, status, setStatus }) {
     const t2 = useT();
-    const { provider, key } = useDebridSettings();
+    const { provider, key, fallback } = useDebridSettings();
     const info = provider ? providerInfo(provider) : null;
-    const [checking, setChecking] = (0, useState)(false);
+    const fallbackInfo = fallback.provider ? providerInfo(fallback.provider) : null;
+    const fallbackChoices = DEBRID_PROVIDERS.filter((id) => id !== provider);
+    const [checking, setChecking] = (0, useState)(null);
     const readUsb = () => {
       try {
         const found = importKeyFile(FileSystem, storageRoots().filter((root2) => root2 !== "/data"));
@@ -425,20 +463,23 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         playError();
       }
     };
-    const check = () => {
-      if (checking || !info) return;
-      setChecking(true);
-      setStatus({ kind: "ok", text: t2("settings.debridChecking", { provider: info.name }) });
-      debridResolver.check().then((account) => {
+    const check = (role = "primary") => {
+      const who = role === "fallback" ? fallbackInfo : info;
+      if (checking || !who) return;
+      setChecking(role);
+      setStatus({ kind: "ok", text: t2("settings.debridChecking", { provider: who.name }) });
+      debridResolver.check({ role }).then((account) => {
         const date = account.until ? formatDate2(account.until.slice(0, 10)) : null;
         const text = !account.premium ? t2("settings.debridFree", { provider: account.provider, user: account.user }) : date ? t2("settings.debridOk", { provider: account.provider, user: account.user, date }) : t2("settings.debridOkNoDate", { provider: account.provider, user: account.user });
         setStatus({ kind: account.premium ? "ok" : "error", text });
         (account.premium ? playNotify : playError)();
       }).catch((error) => {
-        setStatus({ kind: "error", text: t2("settings.debridBad", { provider: info.name, error: error.message }) });
+        setStatus({ kind: "error", text: t2("settings.debridBad", { provider: who.name, error: error.message }) });
         playError();
-      }).finally(() => setChecking(false));
+      }).finally(() => setChecking(null));
     };
+    const note = { fontFamily: "Inter-Regular", fontSize: 17, color: colors.muted, lineHeight: 24 };
+    const hint = { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 };
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
@@ -449,23 +490,38 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: [null, ...DEBRID_PROVIDERS].map((value) => /* @__PURE__ */ (0, jsx)(DebridSegment, { provider: value, chosen: value === provider }, value ?? "off")) }),
       info ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 10, paddingTop: 8 }, children: [
-        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:key", onPress: onAskKey, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKey"), detail: key ? t2("settings.debridKeySet", { key: maskKey(key) }) : t2("settings.debridKeyUnset"), checked: Boolean(key) }) }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.muted, lineHeight: 24 }, children: t2("settings.debridKeyDetail", { site: info.site }) }),
-        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:phone", onPress: onAskPhone, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKeyPhone"), detail: t2("settings.debridKeyPhoneDetail"), checked: false }) }),
+        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:key", onPress: () => onAskKey("primary"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKey"), detail: key ? t2("settings.debridKeySet", { key: maskKey(key) }) : t2("settings.debridKeyUnset"), checked: Boolean(key) }) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: note, children: t2("settings.debridKeyDetail", { site: info.site }) }),
+        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:phone", onPress: () => onAskPhone("primary"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKeyPhone"), detail: t2("settings.debridKeyPhoneDetail"), checked: false }) }),
         /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:usb", onPress: readUsb, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKeyUsb"), detail: t2("settings.debridKeyUsbDetail"), checked: false }) }),
-        key ? /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:check", onPress: check, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridCheck"), detail: t2("settings.debridCheckDetail", { provider: info.name }), checked: false }) }) : null,
-        /* @__PURE__ */ (0, jsx)(StatusRow, { status }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: t2("settings.debridHosts", { hosts: info.domains.join(", ") }) })
-      ] }) : null
+        key ? /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:check", onPress: () => check("primary"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridCheck"), detail: t2("settings.debridCheckDetail", { provider: info.name }), checked: false }) }) : null,
+        /* @__PURE__ */ (0, jsx)(Text, { style: hint, children: t2("settings.debridHosts", { hosts: info.domains.join(", ") }) }),
+        /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 10, paddingTop: 14, marginTop: 4, borderTopWidth: 1, borderColor: HAIRLINE }, children: [
+          /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:fallback:enable", onPress: () => setDebridFallbackEnabled(!fallback.enabled), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridFallback"), detail: t2("settings.debridFallbackDetail"), checked: fallback.enabled }) }),
+          fallback.enabled ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 10, paddingTop: 4 }, children: [
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.debridFallbackChoose") }),
+            /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: fallbackChoices.map((value) => /* @__PURE__ */ (0, jsx)(DebridSegment, { provider: value, chosen: value === fallback.provider, role: "fallback" }, value)) }),
+            fallbackInfo ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 10, paddingTop: 4 }, children: [
+              /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:fallback:key", onPress: () => onAskKey("fallback"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKey"), detail: fallback.key ? t2("settings.debridKeySet", { key: maskKey(fallback.key) }) : t2("settings.debridKeyUnset"), checked: Boolean(fallback.key) }) }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: note, children: t2("settings.debridKeyDetail", { site: fallbackInfo.site }) }),
+              /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:fallback:phone", onPress: () => onAskPhone("fallback"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKeyPhone"), detail: t2("settings.debridKeyPhoneDetail"), checked: false }) }),
+              fallback.key ? /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:fallback:check", onPress: () => check("fallback"), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridCheck"), detail: t2("settings.debridCheckDetail", { provider: fallbackInfo.name }), checked: false }) }) : null,
+              /* @__PURE__ */ (0, jsx)(Text, { style: hint, children: t2("settings.debridHosts", { hosts: fallbackInfo.domains.join(", ") }) })
+            ] }) : null
+          ] }) : null
+        ] })
+      ] }) : null,
+      info ? /* @__PURE__ */ (0, jsx)(StatusRow, { status }) : null
     ] });
   }
 
   function SectionLabel({ icon, title, detail: detail2 }) {
+    const redesigned = useRedesign();
     const text = /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, color: colors.subtle, letterSpacing: 1.5 }, children: title }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: redesigned ? { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accent, letterSpacing: 2.2 } : { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, color: colors.subtle, letterSpacing: 1.5 }, children: title }),
       detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.muted, lineHeight: 24 }, children: detail2 }) : null
     ] });
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingTop: 20, paddingBottom: 8 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingTop: redesigned ? 26 : 20, paddingBottom: 8, ...(redesigned ? { marginTop: 8 } : null) }, children: [
       icon ? /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 22, color: colors.accent }) : null,
       text
     ] });
@@ -496,10 +552,12 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       return () => clearTimeout(timer);
     }, [armedReset]);
     // The debrid key dialog, and the line under the key rows (a check's answer, a USB read).
-    const [askingKey, setAskingKey] = (0, useState)(false);
-    const [askingPhone, setAskingPhone] = (0, useState)(false);
+    // askingKey / askingPhone hold "primary" or "fallback" while that service's dialog is open.
+    const [askingKey, setAskingKey] = (0, useState)(null);
+    const [askingPhone, setAskingPhone] = (0, useState)(null);
     const [debridStatus, setDebridStatus] = (0, useState)(null);
     const debrid = useDebridSettings();
+    const redesigned = useRedesign();
     const { focusLater } = useNavActions();
     const wishlist = useWishlist();
     const recent = useRecent();
@@ -553,6 +611,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     const general = /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 4 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SpeedLimit, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SpeedUnit, {}) }),
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(ConnectionsPick, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DiskForDownloads, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DeletePackages, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DeleteOriginal, {}) }),
@@ -561,12 +620,12 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(AutoPowerOff, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(PhoneControl, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.debridSection") }) }),
-      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DebridService, { status: debridStatus, setStatus: setDebridStatus, onAskKey: () => {
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(DebridService, { status: debridStatus, setStatus: setDebridStatus, onAskKey: (role) => {
         setDebridStatus(null);
-        setAskingKey(true);
-      }, onAskPhone: () => {
+        setAskingKey(role || "primary");
+      }, onAskPhone: (role) => {
         setDebridStatus(null);
-        setAskingPhone(true);
+        setAskingPhone(role || "primary");
       } }) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
@@ -574,7 +633,8 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.sound") }) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(Music, {}) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.appearance") }) }),
-      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(ThemePick, {}) })
+      /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(RedesignPick, {}) }),
+      redesigned ? null : /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(ThemePick, {}) })
     ] });
     const language = /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 4 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code: "system", name: t2("language.system"), detail: nameOf(systemLocale()), checked: choice2 === null, onPress: () => pick2(null) }) }),
@@ -655,25 +715,34 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:repair", onPress: runRepair, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.repair"), detail: t2("settings.repairDetail"), checked: false }) }) }),
       /* @__PURE__ */ (0, jsx)(View, { children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:startover", armed: armedReset, onPress: startOver, onBlur: () => setArmedReset(false), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reset"), detail: t2("settings.resetDetail"), checked: false }) }) })
     ] });
+    const keyRole = askingKey;
+    const keyProviderId = keyRole === "fallback" ? debrid.fallback?.provider : debrid.provider;
+    const phoneRole = askingPhone;
+    const phoneProviderId = phoneRole === "fallback" ? debrid.fallback?.provider : debrid.provider;
     const detail2 = view === "backup" ? /* @__PURE__ */ (0, jsx)(BackupList, { onImport: applyImport, onBack: () => setView("settings") }) : category === "general" ? general : category === "language" ? language : data;
     return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction: () => true, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1 }, children: [
-      /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: GUTTER, paddingTop: 40, paddingBottom: 20 }, children: [
-        /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: GUTTER, paddingTop: redesigned ? 30 : 40, paddingBottom: redesigned ? 24 : 20 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: redesigned ? 8 : 4 }, children: [
+          redesigned ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
+            /* @__PURE__ */ (0, jsx)(View, { style: { width: 28, height: 3, backgroundColor: colors.accent } }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, fontWeight: 700, color: colors.accent, letterSpacing: 1.8 }, children: "PADRINO / SETTINGS" })
+          ] }) : null,
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
-            /* @__PURE__ */ (0, jsx)(Icon, { name: "settings", size: 22, color: colors.accent }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
+            redesigned ? null : /* @__PURE__ */ (0, jsx)(Icon, { name: "settings", size: 22, color: colors.accent }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: redesigned ? { fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 700, color: colors.fg, lineHeight: 62, letterSpacing: -1.6 } : { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: redesigned ? { fontFamily: "Inter-Regular", fontSize: 20, color: colors.muted, lineHeight: 28 } : { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
-      /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", paddingHorizontal: GUTTER, paddingTop: 20 }, children: [
-        /* @__PURE__ */ (0, jsxs)(View, { style: { width: 320, gap: 4 }, children: CATEGORIES.map(
-          (item) => /* @__PURE__ */ (0, jsx)(
+      /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", paddingHorizontal: GUTTER, paddingTop: redesigned ? 26 : 20, paddingBottom: redesigned ? 24 : 0 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { width: redesigned ? 280 : 320, gap: 4 }, children: CATEGORIES.map(
+          (item, index) => /* @__PURE__ */ (0, jsx)(
             CategoryRow,
             {
               icon: item.icon,
               label: item.label,
+              index,
               current: category === item.key && view === "settings",
               focusKey: `settings-cat:${item.key}`,
               autoFocus: item.key === "general" && view === "settings",
@@ -685,24 +754,26 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
             item.key
           )
         ) }),
-        /* @__PURE__ */ (0, jsx)(View, { style: { width: 1, backgroundColor: HAIRLINE, marginRight: 36 } }),
-        /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: detail2 })
+        redesigned ? /* @__PURE__ */ (0, jsx)(View, { style: { width: 28 } }) : /* @__PURE__ */ (0, jsx)(View, { style: { width: 1, backgroundColor: HAIRLINE, marginRight: 36 } }),
+        redesigned
+          ? /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: HAIRLINE, borderRadius: RADIUS_CARD, paddingHorizontal: 26, paddingTop: 2, paddingBottom: 2, overflow: "hidden" }, children: /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: detail2 }) })
+          : /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: detail2 })
       ] }),
       /* @__PURE__ */ (0, jsx)(ButtonHints, { hints: SETTINGS_HINTS }),
-      askingKey && debrid.provider ? /* @__PURE__ */ (0, jsx)(URLDialog, {
-        title: t2("settings.debridKeyTitle", { provider: providerInfo(debrid.provider).name }),
+      keyRole && keyProviderId ? /* @__PURE__ */ (0, jsx)(URLDialog, {
+        title: t2("settings.debridKeyTitle", { provider: providerInfo(keyProviderId).name }),
         detail: t2("settings.debridKeyHint"),
-        initial: debrid.key,
+        initial: keyRole === "fallback" ? debrid.fallback.key : debrid.key,
         confirmLabel: t2("settings.debridKeyConfirm"),
-        submit: (value) => setDebridKey(value),
+        submit: (value) => keyRole === "fallback" ? setDebridFallbackKey(value) : setDebridKey(value),
         onClose: () => {
-          setAskingKey(false);
-          focusLater("settings:debrid:key");
+          setAskingKey(null);
+          focusLater(keyRole === "fallback" ? "settings:fallback:key" : "settings:debrid:key");
         }
       }) : null,
-      askingPhone && debrid.provider ? /* @__PURE__ */ (0, jsx)(PhoneKeyDialog, { onClose: () => {
-        setAskingPhone(false);
-        focusLater("settings:debrid:phone");
+      phoneRole && phoneProviderId ? /* @__PURE__ */ (0, jsx)(PhoneKeyDialog, { role: phoneRole, onClose: () => {
+        setAskingPhone(null);
+        focusLater(phoneRole === "fallback" ? "settings:fallback:phone" : "settings:debrid:phone");
       } }) : null
     ] }) });
   }

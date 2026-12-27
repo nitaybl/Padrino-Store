@@ -14,6 +14,8 @@ import { useQuery, useStoreActions } from '../state/store.jsx';
 import { GameCard, useFavoriteAction } from '../ui/GameCard.jsx';
 import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
+import { GUTTER, RADIUS_CARD } from '../ui/tokens.js';
+import { isRedesign } from '../state/ui-mode.js';
 import { FocusScope, ScrollView, Text, View, VirtualList, motion } from '@ps5-react/core';
 
   var CARD_HEIGHT2 = Math.round(CARD_WIDTH3 * 4 / 3) + 54;
@@ -22,7 +24,8 @@ import { FocusScope, ScrollView, Text, View, VirtualList, motion } from '@ps5-re
   function QueryField({ query }) {
     const t2 = useT();
     const { rtl } = useLocale();
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 564, height: 84, flexDirection: "row", alignItems: "center", borderRadius: 14999, borderWidth: 1, borderColor: colors.accent + "66", backgroundColor: colors.surface, paddingHorizontal: 30 }, children: [
+    const redesigned = isRedesign();
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 564, height: redesigned ? 72 : 84, flexDirection: "row", alignItems: "center", borderRadius: redesigned ? RADIUS_CARD : 14999, borderWidth: 1, borderColor: redesigned ? colors.accent : colors.accent + "66", backgroundColor: colors.surface, paddingHorizontal: 30 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "search", size: 20, color: colors.subtle }),
       query ? /* @__PURE__ */ (0, jsx)(Text, { style: [rtl ? { marginRight: 18, fontFamily: "Inter-Regular", fontSize: 27, color: colors.fg, lineHeight: 36 } : { marginLeft: 18, fontFamily: "Inter-Regular", fontSize: 27, color: colors.fg, lineHeight: 36 }, { writingDirection: "ltr" }], children: query }) : null,
       /* @__PURE__ */ (0, jsx)(motion.View, { style: [{ width: 2, height: 30, backgroundColor: colors.accent }, query ? rtl ? { marginRight: 3 } : { marginLeft: 3 } : rtl ? { marginRight: 18 } : { marginLeft: 18 }], initial: { opacity: 1 }, animate: { opacity: 0 }, transition: blink }),
@@ -110,7 +113,8 @@ import { FocusScope, ScrollView, Text, View, VirtualList, motion } from '@ps5-re
         return favorite(action);
       return true;
     };
-    return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", gap: 72, backgroundColor: colors.canvas, paddingHorizontal: 48, paddingTop: 48 }, children: [
+    const redesigned = isRedesign();
+    return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", gap: 72, backgroundColor: colors.canvas, paddingHorizontal: redesigned ? GUTTER : 48, paddingTop: redesigned ? 36 : 48 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 36 }, children: [
         /* @__PURE__ */ (0, jsx)(QueryField, { query }),
         /* @__PURE__ */ (0, jsx)(Keyboard, { onChange: setQuery, onSubmit: on.submit, focusKey: TO_KEYBOARD })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { DebridError, PROVIDERS, createDebridResolver, noteKind, providerInfo } from './debrid.js';
+import { DebridError, PROVIDERS, covers, createDebridResolver, noteKind, providerInfo } from './debrid.js';
 import { createSourceResolver } from './download-sources.js';
 
 // An HTTP stub: `routes` maps a URL prefix (method and URL) to an answer or a function of the
@@ -387,4 +387,123 @@ test('TorBox: a file the catalog knows to be over the host\'s cap, or a host Tor
   assert.equal(ok.url, 'https://store-001.torbox.app/dl/Game.pkg?sig=1');
   assert.equal(noteKind(new DebridError('File size is too big. AkiraBox files over 20 GB are not supported', { code: 'DOWNLOAD_TOO_LARGE' })), 'size');
   assert.equal(noteKind(new DebridError('File size is too big.', { code: 'UNKNOWN_ERROR', retryable: true })), 'size', 'the words decide when the code does not');
+});
+
+const settingsWithFallback = (provider, key, fallbackProvider, fallbackKey, enabled = true) => () => ({
+  provider, key, fallback: { enabled, provider: fallbackProvider, key: fallbackKey }
+});
+
+function fallbackHttp({ torboxUnlock = { status: 400, body: { success: false, error: 'DOWNLOAD_SERVER_OFFLINE', detail: 'down' } } } = {}) {
+  return fakeHttp({
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: '1fichier', domains: ['1fichier.com'], status: true }] } },
+    'POST https://api.torbox.app/v1/api/webdl/createwebdownload': torboxUnlock,
+    'GET https://api.real-debrid.com/rest/1.0/hosts/domains': { body: ['1fichier.com', 'mediafire.com'] },
+    'POST https://api.real-debrid.com/rest/1.0/unrestrict/link': ({ options }) => {
+      assert.equal(options.headers.Authorization, 'Bearer RDFALLBACK');
+      return { body: { download: 'https://dl.real-debrid.com/d/XYZ/Game.pkg', filename: 'Game.pkg', filesize: 4242 } };
+    },
+    'GET https://api.real-debrid.com/rest/1.0/user': { body: { username: 'nitay', type: 'premium', premium: 0, expiration: '2027-01-01T00:00:00Z' } },
+    'GET https://api.torbox.app/v1/api/user/me': { body: { success: true, data: { email: 'nitay@example.com', plan: 1, premium_expires_at: '2027-01-25T00:00:00Z' } } },
+  });
+}
+
+test('fallback: the second service is asked when the first refuses the link, and the row knows who is asked', async () => {
+  const logged = [];
+  const http = fallbackHttp();
+  const debrid = createDebridResolver({ http, settings: settingsWithFallback('torbox', 'TBKEY', 'realdebrid', 'RDFALLBACK'), pause: noPause, log: (line) => logged.push(line) });
+  assert.equal(debrid.wants('https://1fichier.com/?abc'), 'TorBox');
+  const found = await debrid.resolve('https://1fichier.com/?abc');
+  assert.deepEqual(found, { url: 'https://dl.real-debrid.com/d/XYZ/Game.pkg', filename: 'Game.pkg', expectedBytes: 4242, provider: 'Real-Debrid' });
+  assert.ok(logged.some((line) => /Real-Debrid.*\(fallback\)/.test(line)), 'the fallback ask is named');
+  assert.ok(logged.every((line) => !line.includes('TBKEY') && !line.includes('RDFALLBACK')), 'both keys stay out of the log');
+});
+
+test('fallback: a host only the fallback carries is asked of it directly; avoiding the first skips it', async () => {
+  const http = fakeHttp({
+    'GET https://api.real-debrid.com/rest/1.0/hosts/domains': { body: ['1fichier.com', 'examplehosters.test'] },
+    'POST https://api.real-debrid.com/rest/1.0/unrestrict/link': { body: { download: 'https://dl.real-debrid.com/d/other/Game.pkg', filename: 'Game.pkg', filesize: 10 } },
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: '1fichier', domains: ['1fichier.com'], status: true }] } },
+  });
+  const debrid = createDebridResolver({ http, settings: settingsWithFallback('torbox', 'TBKEY', 'realdebrid', 'RDFALLBACK'), pause: noPause, log: quiet });
+  await debrid.warm();
+  assert.equal(debrid.wants('https://examplehosters.test/file/x'), 'Real-Debrid', 'the row names the fallback when only it carries the host');
+  const found = await debrid.resolve('https://examplehosters.test/file/x');
+  assert.equal(found.provider, 'Real-Debrid');
+  assert.equal(http.calls.filter((call) => call.url.includes('createwebdownload')).length, 0, 'TorBox was never asked for a link: it does not carry the host');
+
+  // Avoiding the first service goes straight to the fallback.
+  const direct = fallbackHttp();
+  const avoid = createDebridResolver({ http: direct, settings: settingsWithFallback('torbox', 'TBKEY', 'realdebrid', 'RDFALLBACK'), pause: noPause, log: quiet });
+  const second = await avoid.resolve('https://1fichier.com/?abc', { avoid: ['TorBox'] });
+  assert.equal(second.provider, 'Real-Debrid');
+  assert.equal(direct.calls.filter((call) => call.url.includes('createwebdownload')).length, 0);
+});
+
+test('fallback: when both services refuse, the fallback refusal is the one the row shows; each key checks its own service', async () => {
+  const http = fakeHttp({
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: '1fichier', domains: ['1fichier.com'], status: true }] } },
+    'POST https://api.torbox.app/v1/api/webdl/createwebdownload': { status: 400, body: { success: false, error: 'ACTIVE_LIMIT', detail: 'too many' } },
+    'GET https://api.real-debrid.com/rest/1.0/hosts/domains': { body: ['1fichier.com'] },
+    'POST https://api.real-debrid.com/rest/1.0/unrestrict/link': { status: 403, body: { error: 'hoster_not_free', error_code: 20 } },
+    'GET https://api.real-debrid.com/rest/1.0/user': { body: { username: 'nitay', type: 'premium', premium: 0, expiration: '2027-01-01T00:00:00Z' } },
+    'GET https://api.torbox.app/v1/api/user/me': { body: { success: true, data: { email: 'nitay@example.com', plan: 1, premium_expires_at: '2027-01-25T00:00:00Z' } } },
+  });
+  const debrid = createDebridResolver({ http, settings: settingsWithFallback('torbox', 'TBKEY', 'realdebrid', 'RDFALLBACK'), pause: noPause, log: quiet });
+  assert.deepEqual(await debrid.resolve('https://1fichier.com/?abc'), { refused: { kind: 'key', provider: 'Real-Debrid', reason: 'this host needs a premium account' } });
+  const primary = await debrid.check();
+  assert.equal(primary.provider, 'TorBox');
+  const fallback = await debrid.check({ role: 'fallback' });
+  assert.equal(fallback.provider, 'Real-Debrid');
+  assert.equal(http.calls.filter((call) => call.url.endsWith('/user') && call.options.headers.Authorization === 'Bearer RDFALLBACK').length, 1);
+  await assert.rejects(createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause: noPause, log: quiet }).check({ role: 'fallback' }), /No debrid service or key is set/);
+});
+
+test('warm() reads the live host lists for the active services so covers() knows their hosts', async () => {
+  const http = fakeHttp({
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: 'FileKeeper', domains: ['filekeeper.net'], status: true }] } },
+  });
+  const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause: noPause, log: quiet });
+  let heard = 0;
+  const off = debrid.subscribeHosts(() => heard++);
+  await debrid.warm();
+  off();
+  assert.ok(heard >= 1);
+  assert.equal(covers('torbox', 'https://filekeeper.net/abc'), true);
+  assert.equal(covers('torbox', 'https://github.com/a/b.zip'), false, 'fast hosts never get a pill');
+  assert.equal(covers('nope', 'https://filekeeper.net/abc'), false);
+});
+
+test('fallback: when the first service\'s link does not hold up to its HEAD check, the fallback service is asked', async () => {
+  const http = fakeHttp({
+    'GET https://api.real-debrid.com/rest/1.0/hosts/domains': { body: ['mediafire.com'] },
+    'POST https://api.real-debrid.com/rest/1.0/unrestrict/link': { body: { download: 'https://dl.real-debrid.com/dead/Game.pkg', filename: 'Game.pkg', filesize: 1 } },
+    'HEAD https://dl.real-debrid.com/dead/Game.pkg': { status: 503 },
+    'GET https://api.alldebrid.com/v4/hosts/domains': { body: { status: 'success', data: { hosts: ['mediafire.com'] } } },
+    'POST https://api.alldebrid.com/v4/link/unlock': { body: { status: 'success', data: { link: 'https://dl.alldebrid.com/ok/Game.pkg', filename: 'Game.pkg', filesize: 42 } } },
+    'HEAD https://dl.alldebrid.com/ok/Game.pkg': { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '42' } },
+  });
+  const debrid = createDebridResolver({ http, settings: settingsWithFallback('realdebrid', 'RDKEY', 'alldebrid', 'ADKEY'), pause: noPause, log: quiet });
+  const sources = createSourceResolver({ http, debrid });
+  const resolved = await sources.resolve({ url: 'https://www.mediafire.com/file/abc/Game.pkg/file' });
+  assert.deepEqual(resolved, { url: 'https://dl.alldebrid.com/ok/Game.pkg', rejectHtml: true, debrid: 'AllDebrid', expectedBytes: 42 });
+  assert.equal(http.calls.filter((call) => call.method === 'POST' && call.url.includes('alldebrid')).length, 1);
+});
+
+test('TorBox: a link on a dead CDN node is checked on the next known host before giving up', async () => {
+  const dead = 'https://nexus-430.weur.tb-cdn.st/dld/abc?token=TBKEY';
+  const good = 'https://nexus-292.weur.tb-cdn.st/dld/abc?token=TBKEY';
+  const http = fakeHttp({
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: 'VikingFile', domains: ['vikingfile.com'], status: true }] } },
+    'POST https://api.torbox.app/v1/api/webdl/createwebdownload': { body: { success: true, data: { webdownload_id: 9 } } },
+    'GET https://api.torbox.app/v1/api/webdl/mylist?id=9': { body: { success: true, data: { id: 9, download_state: 'completed', download_present: true, download_finished: true, files: [{ id: 4, name: 'Game.exfat', size: 12345 }] } } },
+    'GET https://api.torbox.app/v1/api/webdl/requestdl?token=TBKEY&web_id=9&file_id=4&zip_link=false': { body: { success: true, data: dead } },
+    'HEAD https://nexus-430.weur.tb-cdn.st/dld/abc': { status: 503 },
+    'HEAD https://nexus-292.weur.tb-cdn.st/dld/abc': { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '12345' } },
+  });
+  const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause: noPause, log: quiet });
+  const sources = createSourceResolver({ http, debrid });
+  const resolved = await sources.resolve({ url: 'https://vikingfile.com/f/abc', requiresBrowser: true });
+  assert.equal(resolved.url, good);
+  assert.equal(resolved.debrid, 'TorBox');
+  assert.equal(resolved.expectedBytes, 12345);
 });

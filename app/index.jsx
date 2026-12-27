@@ -26,7 +26,9 @@ import { StoreFreeze, StoreProvider, useStoreActions, useStoreState } from './st
 import { Sidebar, SIDEBAR_W } from './ui/Sidebar.jsx';
 import { SettingsScreen } from './ui/SettingsScreen.jsx';
 import { colors } from './ui/colors.js';
-import { useTheme } from './ui/themes.js';
+import { apply as applyTheme, useTheme } from './ui/themes.js';
+import { TOPBAR_H, setLayout } from './ui/tokens.js';
+import { useRedesign } from './state/ui-mode.js';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
   import { UpdateDialog } from './ui/UpdateDialog.jsx';
@@ -59,19 +61,24 @@ import { useTheme } from './ui/themes.js';
   }
   function BrowseLayer({ shown }) {
     const { rtl } = useLocale();
+    const redesigned = useRedesign();
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
+    // In the redesign the top navigation bar spans the width, so the page starts under it.
+    const frame = redesigned ? { position: "absolute", top: TOPBAR_H, left: 0, right: 0, bottom: 0 } : { position: "absolute", top: 0, bottom: 60, ...side };
     // The store front stays mounted under every other screen; while hidden it lets its images go (the
     // decoded cache keeps them until another screen needs the room), so a game page or the Homebrew page
     // is not left fighting a full cache for its own.
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(StoreFreeze, { frozen: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "page", autoFocus: true, inert: !shown, children: /* @__PURE__ */ (0, jsx)(BrowsePage, {}) }) }) }) });
+    return /* @__PURE__ */ (0, jsx)(View, { style: [frame, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(StoreFreeze, { frozen: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "page", autoFocus: true, inert: !shown, children: /* @__PURE__ */ (0, jsx)(BrowsePage, {}) }) }) }) });
   }
   // The Homebrew page stays mounted while an app opened from it is on top, hidden like the store front,
   // so Back finds it as it was left: its filter, its scroll and the card focus came from.
   function HomebrewLayer({ shown }) {
     const { rtl } = useLocale();
     const { pop } = useNavActions();
+    const redesigned = useRedesign();
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
+    const frame = redesigned ? { position: "absolute", top: TOPBAR_H, left: 0, right: 0, bottom: 0 } : { position: "absolute", top: 0, bottom: 60, ...side };
+    return /* @__PURE__ */ (0, jsx)(View, { style: [frame, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
   }
   // When the store took its first breath, so its start is measured rather than guessed at: a change
   // that makes it slower should show up in this line.
@@ -166,8 +173,10 @@ import { useTheme } from './ui/themes.js';
     const keepHomebrew = stack.some((screen2) => screen2.name === "homebrew");
     const key = top.name === "game" ? `game:${top.id}` : top.name;
     const immersive = useIsImmersive();
+    const redesigned = useRedesign();
     const { rtl } = useLocale();
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
+    const overlayFrame = { position: "absolute", top: TOPBAR_H, left: 0, right: 0, bottom: 0 };
     return (
       // Arabic and Urdu mirror every row and right-align every paragraph from here.
       /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: colors.canvas }, { direction: rtl ? "rtl" : "ltr" }], children: [
@@ -177,9 +186,9 @@ import { useTheme } from './ui/themes.js';
           onBrowse || onHomebrew ? null : (
             // No background of its own: the root's canvas shows through, so a screen change does not
             // fill the whole screen twice. `screen` lets the sidebar's Into return to where it was left.
-            /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
+            /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : redesigned ? overlayFrame : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
           ),
-          immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: side }),
+          immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: redesigned ? { left: 0, right: 0 } : side }),
           /* @__PURE__ */ (0, jsx)(UpdateDialog, {}),
           // The capture dialog is the app's, not the game page's: it follows the download across
           // screens (downloads/CaptureLayer.jsx, 2026-12-18).
@@ -205,14 +214,18 @@ import { useTheme } from './ui/themes.js';
   // ever waits on: the Gate shows the startup notice while this build has not been seen, and
   // mounts the store straight after.
   function Boot() {
-    // Subscribes the shell to the theme and keys Gate on it: picking another theme in Settings
-    // redraws every screen under the new palette at once (ui/themes.js).
+    // Subscribes the shell to the theme and the interface mode, and keys Gate on both: picking
+    // another theme or switching the redesign in Settings redraws every screen at once. The
+    // palette and the layout tokens are brought in line before the children below render.
     const theme = useTheme();
+    const redesigned = useRedesign();
+    applyTheme(theme);
+    setLayout(redesigned);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: colors.canvas }, children: [
       // The music lives above the Gate: it plays while the startup notice is up and never unmounts
       // on the way into the store (Bgm.jsx: unmounting closes the player).
       /* @__PURE__ */ (0, jsx)(Bgm, {}),
-      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, { key: theme }) }) }) })
+      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, { key: `${theme}:${redesigned ? "redesign" : "classic"}` }) }) }) })
     ] });
   }
   // Which build wrote this session of app.log: a draft rebuilt with the same version is otherwise

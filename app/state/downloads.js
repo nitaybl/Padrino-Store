@@ -5,7 +5,7 @@ import { driveName, driveShortName } from './drive-names.js';
 import { createDownloadQueue } from './download-queue.js';
 import { createSourceResolver } from './download-sources.js';
 import { createDebridResolver } from './debrid.js';
-import { debridSettings } from './debrid-settings.js';
+import { debridSettings, subscribeDebridSettings } from './debrid-settings.js';
 import { createMockDownloadQueue } from './mock-download-queue.js';
 import { consoleRoots } from './roots.js';
 import { createShadowMountProbe } from './shadowmount.js';
@@ -16,6 +16,13 @@ import { Archives, BrowserCapture, DownloadFormats, Downloads, FileSystem, Http,
   // The player's debrid service, read from settings on every ask (state/debrid.js): the queue's source
   // resolver tries it first, the settings screen checks the key through it.
   var debridResolver = createDebridResolver({ http: Http, settings: debridSettings });
+  // The services' live host lists are read as soon as a service or key changes (and when this
+  // module loads with one already set), so the source picker's pills and wants() know every host
+  // without waiting for a download to ask. warm() never rejects.
+  debridResolver.warm();
+  subscribeDebridSettings(() => {
+    debridResolver.warm();
+  });
   var mocked = () => Platform.OS !== "ps5" && FileSystem.exists(`${FileSystem.dataDir}/padrino-store/mock-downloads`);
   var stateDir = Platform.OS === "ps5" ? "/data/ps5-react/PPSA99059/queue" : void 0;
   var downloadQueue = () => instance ?? (instance = mocked() ? createMockDownloadQueue() : createDownloadQueue({

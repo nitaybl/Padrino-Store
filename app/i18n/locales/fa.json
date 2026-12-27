@@ -857,5 +857,13 @@
     "theme.midnight": "Midnight",
     "theme.ember": "Ember",
     "theme.emerald": "Emerald",
-    "theme.mono": "Mono"
+    "theme.mono": "Mono",
+    "settings.connections": "Debrid connections",
+    "settings.connectionsDetail": "Parallel connections a debrid link may use. Auto gives TorBox 1 (its CDN nodes drop a transfer on more) and the other services 16. Pick 1 if a service keeps cutting the link.",
+    "settings.connectionsAuto": "Auto",
+    "settings.redesign": "Redesign interface",
+    "settings.redesignDetail": "The studio look: top navigation bar, sharper edges, editorial layouts and its own palette. Switch it off to return to the classic interface and themes.",
+    "settings.debridFallback": "Fallback debrid service",
+    "settings.debridFallbackDetail": "If the first service does not carry the host or refuses the link, try a second service before falling back to the host's own link.",
+    "settings.debridFallbackChoose": "Fallback service"
 }

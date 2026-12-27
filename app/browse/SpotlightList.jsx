@@ -1,14 +1,19 @@
 // reconstructed from the esbuild bundle in eboot.bin
+// MODIFIED: the redesign lays the slides out as a flat numbered index strip under the hero, with
+// sharp edges and no covers, instead of the classic cover list overlay on the hero's right side.
 
 import '../assets/Inter-Regular.ttf';
+import '../assets/JetBrainsMono-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { memo, useMemo } from 'react';
 import { SLIDE_MS } from './useSlides.js';
 import { focusEnd, focusStart, latin, useLocale } from '../i18n/index.js';
 import { Cover } from '../ui/Cover.jsx';
-import { FocusFrame } from '../ui/FocusRing.jsx';
+import { FocusFrame, FocusRing } from '../ui/FocusRing.jsx';
 import { Shine } from '../ui/Shine.jsx';
 import { lightGame, unlight } from '../ui/lightBar.js';
+import { useRedesign } from '../state/ui-mode.js';
+import { HAIRLINE, RADIUS_CARD } from '../ui/tokens.js';
 import { Text, View, motion, useIsFocused } from '@ps5-react/core';
 import { colors } from '../ui/colors.js';
 
@@ -64,9 +69,71 @@ import { colors } from '../ui/colors.js';
       }
     );
   });
+  // Redesign strip item: a numbered tab with the title on one line, a hairline frame, and the
+  // accent progress rule of the active slide along its bottom edge.
+  function IndexItem({ game, index, active: active2, progress, select, hold }) {
+    const { rtl } = useLocale();
+    const focused = useIsFocused();
+    const num = String(index + 1).padStart(2, "0");
+    return /* @__PURE__ */ (0, jsxs)(
+      View,
+      {
+        focusKey: `spotlight:${index}`,
+        selected: active2,
+        nextFocusUp: "spotlight:cta",
+        onFocus: () => {
+          select(index);
+          hold(true);
+          lightGame(`spotlight:${index}`, game);
+        },
+        onBlur: () => {
+          hold(false);
+          unlight(`spotlight:${index}`);
+        },
+        onPress: () => select(index),
+        style: (_state) => [{
+          position: "relative",
+          flex: 1,
+          height: 66,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          paddingHorizontal: 16,
+          borderRadius: RADIUS_CARD,
+          backgroundColor: active2 ? colors.surface2 : colors.surface,
+          borderWidth: 1,
+          borderColor: active2 ? colors.accent + "80" : HAIRLINE,
+          overflow: "hidden"
+        }, _state.focused ? { backgroundColor: colors.surface2 } : null],
+        children: [
+          /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, fontWeight: 700, color: active2 || focused ? colors.accent : colors.subtle, letterSpacing: 0.6 }, children: num }),
+          /* @__PURE__ */ (0, jsx)(Text, { numberOfLines: 1, ellipsizeMode: "tail", style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: active2 || focused ? colors.fg : colors.muted }, children: latin(rtl, game.title) }),
+          progress && /* @__PURE__ */ (0, jsx)(Progress, { left: progress.left, paused: progress.paused })
+        ]
+      }
+    );
+  }
   function SpotlightList({ games: games2, slides }) {
     const { active: active2, left, paused, select, hold } = slides;
+    const redesigned = useRedesign();
     const progress = (0, useMemo)(() => ({ left, paused }), [left, paused]);
+    if (redesigned) {
+      return /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 10 }, children: games2.map(
+        (game, index) => /* @__PURE__ */ (0, jsx)(
+          IndexItem,
+          {
+            game,
+            index,
+            active: index === active2,
+            progress: index === active2 ? progress : null,
+            select,
+            hold
+          },
+          game.id
+        )
+      ) });
+    }
     return /* @__PURE__ */ (0, jsx)(View, { style: { width: 390, gap: 6 }, children: games2.map(
       (game, index) => /* @__PURE__ */ (0, jsx)(
         Item,

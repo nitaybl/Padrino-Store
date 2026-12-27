@@ -3,6 +3,7 @@
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 
 import { turnBegin, turnEnd } from './net-turn.js';
+import { torboxEdgeCandidates } from './torbox-edges.js';
 
 
   function webURL(value) {
@@ -165,28 +166,60 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // it takes with these, and the store's HTTP turn is given up meanwhile (the polls are small, and
     // a catalog update should not wait on a half-hour fetch).
     var BROWSER_GATED = /* @__PURE__ */ new Set(["browser", "datanodes", "buzzheavier", "vikingfile"]);
-    async function viaDebrid(url, signal, { patient = false, onProgress, sizeBytes = null } = {}) {
-      let found;
-      if (patient) turnEnd();
-      try {
-        found = await debrid.resolve(url, { signal, patient, onProgress, sizeBytes });
-      } finally {
-        if (patient) turnBegin();
-      }
+    async function viaDebrid(url, signal, { patient = false, onProgress, sizeBytes = null, avoid = [] } = {}) {
+      const ask = async (skip) => {
+        if (patient) turnEnd();
+        try {
+          return await debrid.resolve(url, { signal, patient, onProgress, sizeBytes, avoid: skip });
+        } finally {
+          if (patient) turnBegin();
+        }
+      };
+      // HEAD the link the service answered: a web page or an HTTP error is not a file.
+      const checkLink = async (found) => {
+        try {
+          const response = await http.request(found.url, { method: "HEAD", maxBytes: 1024 * 1024, signal });
+          if (htmlResponse(response)) throw new Error("the link answers a web page");
+          if (response.status >= 300 && response.status !== 405) throw new Error(`the link answers HTTP ${response.status}`);
+          const bytes = Number(response.headers?.["content-length"]);
+          const expectedBytes = Number.isSafeInteger(bytes) && bytes > 0 ? bytes : found.expectedBytes;
+          return { url: webURL(response.url || found.url).url, rejectHtml: true, debrid: found.provider, ...expectedBytes ? { expectedBytes } : {} };
+        } catch (error) {
+          if (signal?.aborted) throw new Error("Cancelled.");
+          return { refused: { kind: "refused", provider: found.provider, reason: error.message } };
+        }
+      };
+      const skip = Array.isArray(avoid) ? avoid : [];
+      let found = await ask(skip);
       if (!found) return null;
       if (found.refused) return found;
-      try {
-        const response = await http.request(found.url, { method: "HEAD", maxBytes: 1024 * 1024, signal });
-        if (htmlResponse(response)) throw new Error("the link answers a web page");
-        if (response.status >= 300 && response.status !== 405) throw new Error(`the link answers HTTP ${response.status}`);
-        const bytes = Number(response.headers?.["content-length"]);
-        const expectedBytes = Number.isSafeInteger(bytes) && bytes > 0 ? bytes : found.expectedBytes;
-        return { url: webURL(response.url || found.url).url, rejectHtml: true, debrid: found.provider, ...expectedBytes ? { expectedBytes } : {} };
-      } catch (error) {
-        if (signal?.aborted) throw new Error("Cancelled.");
-        console.log(`[debrid] ${found.provider}'s link was not taken: ${error.message}; using the hoster's own link`);
-        return { refused: { kind: "refused", provider: found.provider, reason: error.message } };
-      }
+      // A TorBox link on a CDN node that stopped answering: the same path+token on the next known
+      // host (another node or the Bunny edge target) is tried before the link counts as refused.
+      const checkOrEdge = async (link) => {
+        let checked = await checkLink(link);
+        if (!checked.refused) return checked;
+        const firstError = checked.refused;
+        for (const candidate of torboxEdgeCandidates(link.url)) {
+          const moved = await checkLink({ ...link, url: candidate.url });
+          if (!moved.refused) {
+            console.log(`[debrid] ${link.provider}'s link host did not answer (${firstError.reason}); using ${candidate.host}`);
+            return moved;
+          }
+        }
+        return checked;
+      };
+      const taken = await checkOrEdge(found);
+      if (!taken.refused) return taken;
+      console.log(`[debrid] ${found.provider}'s link was not taken: ${taken.refused.reason}; trying the next service or the hoster's own link`);
+      // The link answered but did not hold up: ask again with that service left out, so an enabled
+      // fallback service gets its turn before the hoster's own path.
+      const second = await ask([...new Set([...skip, found.provider])]);
+      if (!second) return taken;
+      if (second.refused) return second;
+      const checked = await checkOrEdge(second);
+      if (!checked.refused) return checked;
+      console.log(`[debrid] ${second.provider}'s link was not taken: ${checked.refused.reason}; using the hoster's own link`);
+      return checked;
     }
     // Every request this makes holds the store's HTTP turn (state/net-turn.js): the native thread
     // runs one request at a time, so the player's link goes first and the background fetches wait
@@ -195,7 +228,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // own path for a plain file link, and asks here only when the service would take it).
     // `skipDebrid`: the queue gave up on the debrid service for this job (its links were unreachable
     // or expired) and wants the host's own path — browser check and all — without asking it again.
-    async function resolveCore(release, { signal, directURL, debridOnly, onDebridProgress, skipDebrid } = {}) {
+    async function resolveCore(release, { signal, directURL, debridOnly, onDebridProgress, skipDebrid, avoid } = {}) {
       if (directURL) return direct(directURL, signal);
       const url = release.browserUrl || release.url;
       const kind = sourceKind(release);
@@ -203,7 +236,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       let refused = null;
       if (debrid && !skipDebrid) {
-        const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress, sizeBytes: release.sizeBytes ?? null });
+        const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress, sizeBytes: release.sizeBytes ?? null, avoid });
         if (fast && !fast.refused) return fast;
         refused = fast?.refused ?? null;
       }

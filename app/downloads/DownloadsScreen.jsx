@@ -1,6 +1,7 @@
 // MODIFIED: KPI strip on top, segmented filter bar (no pills), full-width list.
 
 import '../assets/Inter-Regular.ttf';
+import '../assets/JetBrainsMono-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { DownloadRow, linksOf, primaryKey } from './DownloadRow.jsx';
@@ -17,6 +18,7 @@ import { getGame } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
 import { downloadQueue } from '../state/downloads.js';
 import { useNavActions } from '../state/nav.jsx';
+import { isRedesign } from '../state/ui-mode.js';
 import { Button2 } from '../ui/Button.jsx';
 import { ButtonHints } from '../ui/ButtonHints.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -77,6 +79,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
   }
   function DownloadsScreen({ onBack, onBrowse, onOpenGame }) {
     const t2 = useT();
+    const redesigned = isRedesign();
     const { jobs, error: error2 } = useJobs();
     (0, useEffect)(() => {
       try {
@@ -180,13 +183,17 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     ];
     return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1 }, children: [
       /* @__PURE__ */ (0, jsxs)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 14 }, children: [
-        /* @__PURE__ */ (0, jsxs)(motion.View, { variants: headerAnim, style: { flexDirection: "row", alignItems: "flex-end", gap: 48, paddingHorizontal: GUTTER, paddingTop: 40, paddingBottom: 4 }, children: [
-          /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
+        /* @__PURE__ */ (0, jsxs)(motion.View, { variants: headerAnim, style: { flexDirection: "row", alignItems: "flex-end", gap: 48, paddingHorizontal: GUTTER, paddingTop: redesigned ? 30 : 40, paddingBottom: 4 }, children: [
+          /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: redesigned ? 8 : 4 }, children: [
+            redesigned ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
+              /* @__PURE__ */ (0, jsx)(View, { style: { width: 28, height: 3, backgroundColor: colors.accent } }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, fontWeight: 700, color: colors.accent, letterSpacing: 1.8 }, children: "PADRINO / DOWNLOADS" })
+            ] }) : null,
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
-              /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 22, color: colors.accent }),
-              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, lineHeight: 48, letterSpacing: -1 }, children: fitBytes(t2("downloads.title"), SPAN_MAX) })
+              redesigned ? null : /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 22, color: colors.accent }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: redesigned ? { fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 700, color: colors.fg, lineHeight: 62, letterSpacing: -1.6 } : { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: colors.fg, lineHeight: 48, letterSpacing: -1 }, children: fitBytes(t2("downloads.title"), SPAN_MAX) })
             ] }),
-            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
+            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: redesigned ? colors.muted : colors.subtle, lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
           ] }),
           /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: colors.fg, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: shadowFailure(failure) })
         ] }),

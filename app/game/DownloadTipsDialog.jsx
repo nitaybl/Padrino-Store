@@ -28,7 +28,7 @@ import { HAIRLINE } from '../ui/tokens.js';
 import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/core';
 
   var label = () => ({ fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.subtle, letterSpacing: 2 });
-  var body = () => ({ fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 });
+  var bodyStyle = () => ({ fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 });
   var tint = (tone) => tone === "warn" ? [colors.warn, colors.warn + "18"] : [colors.info, colors.info + "14"];
   var chipInk = (tone) => tone === "ok" ? colors.ok : tone === "warn" ? colors.warn : colors.info;
   var chipWash = (tone) => (tone === "info" ? colors.info + "14" : (tone === "ok" ? colors.ok : colors.warn) + "18");
@@ -93,7 +93,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     const [ink, wash] = tint(tone);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 16 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: wash, borderWidth: 1, borderColor: `${ink}22` }, children: /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 22, color: ink }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: NOTE_TEXT, paddingTop: 5 }], children: text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: [bodyStyle(), { width: NOTE_TEXT, paddingTop: 5 }], children: text })
     ] });
   }
   // One numbered action of the browser flow: prose said what to do, a list is what the player
@@ -101,7 +101,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
   function Step({ number, text }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 14 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface3, borderWidth: 1, borderColor: HAIRLINE }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.accent }, children: number }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { flex: 1, paddingTop: 3 }], children: text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: [bodyStyle(), { flex: 1, paddingTop: 3 }], children: text })
     ] });
   }
   function Chip({ icon, text, tone }) {
@@ -115,8 +115,8 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: TIP_WIDTH, flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16, borderRadius: 12, backgroundColor: colors.surface2, borderWidth: 1, borderColor: HAIRLINE }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 8, height: 8, borderRadius: 4, marginTop: 10, backgroundColor: colors.accent } }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: TIP_TEXT - 32, fontWeight: 600, color: colors.fg, fontSize: 20 }], children: title }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [body(), { width: TIP_TEXT - 32, fontSize: 19, lineHeight: 27 }], children: body })
+        /* @__PURE__ */ (0, jsx)(Text, { style: [bodyStyle(), { width: TIP_TEXT - 32, fontWeight: 600, color: colors.fg, fontSize: 20 }], children: title }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [bodyStyle(), { width: TIP_TEXT - 32, fontSize: 19, lineHeight: 27 }], children: body })
       ] })
     ] });
   }

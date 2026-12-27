@@ -12,10 +12,8 @@ import { colors } from './colors.js';
   var GAP = 2;
   var R = 2.5;
   var TYPE = 6.5;
-  var STYLE = {
-    ps5: { fill: "#ffffff", ink: colors.canvas, edge: "none" },
-    ps4: { fill: colors.canvas + "b3", ink: "#ffffff", edge: "#ffffff" }
-  };
+  // Built per draw: the fill/ink follow the palette (themes and the redesign palette).
+  var styleOf = (platform) => platform === "ps5" ? { fill: colors.fg, ink: colors.canvas, edge: "none" } : { fill: colors.canvas + "b3", ink: colors.fg, edge: colors.fg };
   function segment(i, count) {
     const left = i === 0 ? null : i * W + GAP / 2, right = i === count - 1 ? null : (i + 1) * W - GAP / 2;
     const top = right == null ? `L${count * W - R} 0A${R} ${R} 0 0 1 ${count * W} ${R}L${count * W} ${H - R}A${R} ${R} 0 0 1 ${count * W - R} ${H}` : `L${right + SLANT / 2} 0L${right - SLANT / 2} ${H}`;
@@ -27,7 +25,7 @@ import { colors } from './colors.js';
     const order = [...platforms].sort().reverse();
     const width = order.length * W;
     return /* @__PURE__ */ (0, jsx)(View, { style, children: /* @__PURE__ */ (0, jsx)(Svg, { width: px(width), height: px(H), viewBox: `0 0 ${width} ${H}`, children: order.map((platform, i) => {
-      const { fill: fill2, ink: ink2, edge } = STYLE[platform];
+      const { fill: fill2, ink: ink2, edge } = styleOf(platform);
       const word = WORDS[platform], scale = TYPE / CAP2;
       const x = i * W + (W - (word.right - word.left) * scale) / 2 - word.left * scale;
       return [

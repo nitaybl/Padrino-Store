@@ -353,15 +353,32 @@ import { webURL } from './download-sources.js';
   var HOSTS_TTL_MS = 6 * 3600e3;
   var HOSTS_RETRY_MS = 5 * 60e3;
 
-  // `settings` answers {provider, key} on each call (state/debrid-settings.js debridSettings), so a key
-  // typed while a download waits in the queue counts for the next resolve.
+  // `settings` answers {provider, key, fallback: {enabled, provider, key}} on each call
+  // (state/debrid-settings.js debridSettings), so a key typed while a download waits in the queue
+  // counts for the next resolve. The fallback service is only asked when the first does not carry
+  // the host or refuses the link.
   function createDebridResolver({ http, settings, pause = defaultPause, now = Date.now, log = console.log, waitMs = UNLOCK_WAIT_MS, patientMs = PATIENT_WAIT_MS }) {
     const live = /* @__PURE__ */ new Map();
-    const active = () => {
-      const { provider, key } = settings() || {};
-      const service = PROVIDERS[provider];
-      return service && key ? { service, key } : null;
+    const hostListeners = /* @__PURE__ */ new Set();
+    const notifyHosts = () => {
+      for (const listener of hostListeners) {
+        try {
+          listener();
+        } catch {
+        }
+      }
     };
+    // The active services in the order they are asked: primary first, then the enabled fallback.
+    const actives = () => {
+      const { provider, key, fallback } = settings() || {};
+      const list = [];
+      const primary = PROVIDERS[provider];
+      if (primary && key) list.push({ service: primary, key, role: "primary" });
+      const second = fallback && fallback.enabled ? PROVIDERS[fallback.provider] : null;
+      if (second && fallback.key && fallback.provider !== provider) list.push({ service: second, key: fallback.key, role: "fallback" });
+      return list;
+    };
+    const active = () => actives()[0] ?? null;
     // The service's own list of hosts, asked for once and kept for the session; until it answers, and
     // when it does not, the list written here stands.
     function hosts(service) {
@@ -372,9 +389,10 @@ import { webURL } from './download-sources.js';
       const pending = service.hosts(http).then((list) => {
         const domains = [...new Set([...service.domains, ...list.filter((item) => typeof item === "string").map((item) => item.toLowerCase().replace(/^www\./, ""))])];
         live.set(service.id, { at: now(), domains });
-        // Kept on the service too, so covers() (the source picker's TorBox pill) sees the live list.
+        // Kept on the service too, so covers() (the source picker's service pill) sees the live list.
         service.liveDomains = domains;
         log(`[debrid] ${service.name} lists ${domains.length} hosts`);
+        notifyHosts();
         return domains;
       }).catch((error) => {
         live.set(service.id, { at: now(), domains: null });
@@ -383,6 +401,11 @@ import { webURL } from './download-sources.js';
       });
       live.set(service.id, { at: cached?.at ?? 0, domains: cached?.domains ?? null, pending });
       return pending;
+    }
+    // Asks the live host list of every active service now, so source rows can carry their pills as
+    // soon as the picker opens. Never rejects.
+    function warm() {
+      return Promise.all(actives().map(({ service }) => hosts(service).catch(() => [])));
     }
     const known = (domains, host) => !FAST.some((fast) => isHost(host, fast)) && domains.some((domain) => isHost(host, domain));
     // The service's own word on a host before the ask, for one that keeps limits (TorBox): down, or a
@@ -405,25 +428,30 @@ import { webURL } from './download-sources.js';
     // Whether the service set up would be asked about this link, from what is known right now: the
     // built-in list plus the live one once it has arrived (asked for here if it has not).
     function wants(url) {
-      const found = active();
-      if (!found) return false;
+      const list = actives();
+      if (!list.length) return false;
       let host;
       try {
         host = hostOf(url);
       } catch {
         return false;
       }
-      const listed = hosts(found.service);
-      return known(listed instanceof Promise ? found.service.domains : listed, host) ? found.service.name : false;
+      for (const found of list) {
+        const listed = hosts(found.service);
+        const domains = listed instanceof Promise ? found.service.liveDomains || found.service.domains : listed;
+        if (known(domains, host)) return found.service.name;
+      }
+      return false;
     }
     // The service's link for a hoster's page ({url, ...}), or null when it is not asked: not set up, or
-    // a host it does not carry. A refusal is logged and answered as {refused: {kind, provider, reason}}
-    // for the download row to say why the host's own link is used. Only a cancel is thrown. `patient`
-    // waits the long wait; `onProgress` hears how far the service is with the file meanwhile.
-    async function resolve(url, { signal, patient = false, onProgress, sizeBytes = null } = {}) {
-      const found = active();
-      if (!found) return null;
-      const { service, key } = found;
+    // no active service carries the host. A refusal is logged and answered as
+    // {refused: {kind, provider, reason}} for the download row to say why the host's own link is used;
+    // when the first service does not carry the host or refuses it, the enabled fallback is asked
+    // next. Only a cancel is thrown. `patient` waits the long wait; `onProgress` hears how far the
+    // service is with the file meanwhile; `avoid` names services this job already gave up on.
+    async function resolve(url, { signal, patient = false, onProgress, sizeBytes = null, avoid = [] } = {}) {
+      const list = actives();
+      if (!list.length) return null;
       // The catalog's link may carry a #fragment naming the file (VikingFile): cosmetic for the host,
       // and not part of the link the service is asked about.
       url = String(url).split("#")[0];
@@ -433,28 +461,41 @@ import { webURL } from './download-sources.js';
       } catch {
         return null;
       }
-      if (!known(await hosts(service), host)) return null;
-      cancelled(signal);
-      try {
-        const blocked = await limitOn(service, host, sizeBytes);
-        if (blocked) throw blocked;
+      const skip = new Set(Array.isArray(avoid) ? avoid : []);
+      let covered = false;
+      let refusal = null;
+      for (const { service, key, role } of list) {
+        if (skip.has(service.name)) continue;
+        if (!known(await hosts(service), host)) continue;
+        covered = true;
         cancelled(signal);
-        log(`[debrid] asking ${service.name} for ${host}${patient ? " (waiting as long as it takes)" : ""}`);
-        const result = await service.unlock(http, key, url, { signal, pause, now, deadline: now() + (patient ? patientMs : waitMs), onProgress });
-        log(`[debrid] ${service.name} answered a link for ${host}${result.expectedBytes ? ` (${result.expectedBytes} bytes)` : ""}`);
-        return { ...result, provider: service.name };
-      } catch (error) {
-        cancelled(signal);
-        if (/^Cancelled\.$/.test(error.message)) throw error;
-        log(`[debrid] ${service.name} did not unlock ${host}: ${describeFailure(error)}${error.retryable ? " (may work later)" : ""}; using the hoster's own link`);
-        // The row names the service itself: a message that starts with "<Service>: " or "<Service> answered " loses that head.
-        const reason = describeFailure(error).replace(new RegExp(`^${service.name}(?::|\\s+answered)\\s*`, "i"), "").replace(/\.$/, "");
-        return { refused: { kind: noteKind(error), provider: service.name, reason: reason.slice(0, 120) } };
+        // The row already names the service wants() picked; only a fallback's progress has to say
+        // which service it is.
+        const report = onProgress ? (role === "fallback" ? (state) => onProgress({ ...state, provider: service.name }) : onProgress) : void 0;
+        try {
+          const blocked = await limitOn(service, host, sizeBytes);
+          if (blocked) throw blocked;
+          cancelled(signal);
+          log(`[debrid] asking ${service.name} for ${host}${role === "fallback" ? " (fallback)" : ""}${patient ? " (waiting as long as it takes)" : ""}`);
+          const result = await service.unlock(http, key, url, { signal, pause, now, deadline: now() + (patient ? patientMs : waitMs), onProgress: report });
+          log(`[debrid] ${service.name} answered a link for ${host}${result.expectedBytes ? ` (${result.expectedBytes} bytes)` : ""}`);
+          return { ...result, provider: service.name };
+        } catch (error) {
+          cancelled(signal);
+          if (/^Cancelled\.$/.test(error.message)) throw error;
+          log(`[debrid] ${service.name} did not unlock ${host}: ${describeFailure(error)}${error.retryable ? " (may work later)" : ""}; using the next service or the hoster's own link`);
+          // The row names the service itself: a message that starts with "<Service>: " or "<Service> answered " loses that head.
+          const reason = describeFailure(error).replace(new RegExp(`^${service.name}(?::|\\s+answered)\\s*`, "i"), "").replace(/\.$/, "");
+          refusal = { kind: noteKind(error), provider: service.name, reason: reason.slice(0, 120) };
+        }
       }
+      return covered ? { refused: refusal } : null;
     }
     // The account the key opens, for the settings screen to show; a refusal is thrown with its reason.
-    async function check({ signal } = {}) {
-      const found = active();
+    // `role` is "primary" (the default) or "fallback".
+    async function check({ signal, role = "primary" } = {}) {
+      const list = actives();
+      const found = list.find((item) => item.role === role) ?? (role === "primary" ? list[0] : null);
       if (!found) throw new DebridError("No debrid service or key is set.", { code: "UNSET" });
       try {
         const account = await found.service.account(http, found.key, { signal });
@@ -465,10 +506,20 @@ import { webURL } from './download-sources.js';
         throw new Error(describeFailure(error));
       }
     }
-    return { wants, resolve, check, hosts: () => {
-      const found = active();
-      return found ? Promise.resolve(hosts(found.service)) : Promise.resolve([]);
-    } };
+    return {
+      wants,
+      resolve,
+      check,
+      warm,
+      subscribeHosts(listener) {
+        hostListeners.add(listener);
+        return () => hostListeners.delete(listener);
+      },
+      hosts: () => {
+        const found = active();
+        return found ? Promise.resolve(hosts(found.service)) : Promise.resolve([]);
+      }
+    };
   }
 
   // Whether a debrid service carries a hoster's link (the source picker's service pill): from the
@@ -486,20 +537,10 @@ import { webURL } from './download-sources.js';
     return !FAST.some((fast) => isHost(host, fast)) && domains.some((domain) => isHost(host, domain));
   }
 
-  // TorBox hands out links on per-node hosts (nexus-NNN.<region>.tb-cdn.st etc.) capped at 20
-  // connections each; a node that goes away leaves that link dead. TorBox's two global edges serve
-  // any file of the account with the same path and token (only the host differs), so a dead link
-  // is tried there before the store gives the service up.
-  var TORBOX_EDGES = ["nexus.erth.tb-cdn.earth", "nexus.hare.tb-cdn.earth"];
-  function torboxEdgeCandidates(url) {
-    try {
-      const parsed = webURL(url);
-      if (!/\.tb-cdn\.(?:st|io|pw|to|earth)$/i.test(parsed.host)) return [];
-      const rest = url.slice(url.indexOf(parsed.host) + parsed.host.length);
-      return TORBOX_EDGES.filter((host) => host !== parsed.host).map((host) => ({ host, url: `https://${host}${rest}` }));
-    } catch {
-      return [];
-    }
+  // The name a download's debrid options carry ("TorBox") back to the provider's id ("torbox"), for
+  // the per-provider connection default and the source picker's pill.
+  function providerIdOfName(name) {
+    return Object.keys(PROVIDERS).find((id) => PROVIDERS[id].name === name) ?? null;
   }
 
-export { DebridError, PATIENT_WAIT_MS, PROVIDERS, TORBOX_EDGES, UNLOCK_WAIT_MS, covers, createDebridResolver, describeFailure, noteKind, providerInfo, torboxEdgeCandidates };
+export { DebridError, PATIENT_WAIT_MS, PROVIDERS, UNLOCK_WAIT_MS, covers, createDebridResolver, describeFailure, noteKind, providerIdOfName, providerInfo };

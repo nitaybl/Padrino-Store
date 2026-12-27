@@ -17,6 +17,8 @@ import { GameLogo } from '../ui/GameLogo.jsx';
 import { Icon } from '../ui/Icon.jsx';
 import { WishHeart } from '../ui/WishHeart.jsx';
 import { colors } from '../ui/colors.js';
+import { GUTTER, RADIUS_CARD } from '../ui/tokens.js';
+import { isRedesign } from '../state/ui-mode.js';
 import { EASE_OUT } from '../ui/ease.js';
 import { Image, Text, View, motion } from '@ps5-react/core';
 
@@ -24,12 +26,13 @@ import { Image, Text, View, motion } from '@ps5-react/core';
   var rise = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } } };
   function Backdrop({ game }) {
     const [failed, setFailed] = (0, useState)([]);
+    const redesigned = isRedesign();
     const uri = [game.art.hero, ...game.shots.map((shot) => shot.url)].find((url) => url && !failed.includes(url));
     return uri ? /* @__PURE__ */ (0, jsx)(
       Image,
       {
         source: { uri },
-        style: [{ position: "absolute", left: 0, right: 0, top: 0, height: 900, backgroundColor: colors.surface2 }, game.art.tint ? { backgroundColor: game.art.tint } : null],
+        style: [{ position: "absolute", left: 0, right: 0, top: 0, height: redesigned ? 860 : 900, backgroundColor: colors.surface2 }, game.art.tint ? { backgroundColor: game.art.tint } : null],
         resizeMode: "cover",
         onError: () => setFailed((previous) => [...previous, uri])
       },
@@ -69,23 +72,30 @@ import { Image, Text, View, motion } from '@ps5-react/core';
   function GameHero({ game, download, onBack, onDownloaded, onRequestDialog }) {
     const t2 = useT();
     const { rtl } = useLocale();
+    const redesigned = isRedesign();
     const { toggleWish } = useStoreActions();
     const wished = useWishlist().includes(listedId(game.id));
     // Down from the buttons goes to the screenshots, or else to the description's Show more: without
     // either named, focus took the nearest card of "More like this" past the description.
     const nextDown = game.shots.length > 0 ? "game:shots" : game.about.some((text) => text.trim()) ? "game:about" : void 0;
-    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { position: "relative", overflow: "hidden", borderBottomWidth: 1, borderColor: colors.accent + "33" }, children: [
+    const gutter = redesigned ? GUTTER : 48;
+    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { position: "relative", overflow: "hidden", borderBottomWidth: redesigned ? 0 : 1, borderColor: colors.accent + "33" }, children: [
       /* @__PURE__ */ (0, jsx)(Backdrop, { game }, game.id),
-      /* @__PURE__ */ (0, jsx)(View, { style: rtl ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "left", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } : { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "right", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "top", stops: [{ color: "#000000", offset: 0 }, { color: "transparent", offset: 0.4 }, { color: "#ffffff66", offset: 1 }] } } }),
-      /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 36, paddingBottom: 72 }, children: [
+      redesigned ? /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
+        /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "top", stops: [{ color: "#000000a6", offset: 0 }, { color: "transparent", offset: 0.35 }, { color: "#000000b3", offset: 0.72 }, { color: "#0a0a0cf5", offset: 1 }] } } }),
+        /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: rtl ? "left" : "right", stops: [{ color: "#000000cc", offset: 0 }, { color: "#00000066", offset: 0.45 }, { color: "transparent", offset: 0.75 }] } } })
+      ] }) : /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
+        /* @__PURE__ */ (0, jsx)(View, { style: rtl ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "left", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } : { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "right", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } }),
+        /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "top", stops: [{ color: "#000000", offset: 0 }, { color: "transparent", offset: 0.4 }, { color: "#ffffff66", offset: 1 }] } } })
+      ] }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: gutter, paddingTop: redesigned ? 26 : 36, paddingBottom: redesigned ? 56 : 72 }, children: [
         /* @__PURE__ */ (0, jsx)(BackLink, { onPress: onBack }),
-        /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 60, flexDirection: "row", alignItems: "flex-end", gap: 60 }, children: [
-          /* @__PURE__ */ (0, jsx)(View, { style: { width: 288, height: 384, overflow: "hidden", borderRadius: 12, backgroundColor: colors.surface }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: COVER }) }),
+        /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: redesigned ? 34 : 60, flexDirection: "row", alignItems: "flex-end", gap: redesigned ? 44 : 60 }, children: [
+          /* @__PURE__ */ (0, jsx)(View, { style: { width: redesigned ? 244 : 288, height: redesigned ? 325 : 384, overflow: "hidden", borderRadius: redesigned ? RADIUS_CARD : 12, backgroundColor: colors.surface, ...(redesigned ? { borderWidth: 1, borderColor: colors.fg + "26" } : null) }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: COVER }) }),
           /* @__PURE__ */ (0, jsxs)(motion.View, { variants: column, initial: "hidden", animate: "show", style: { flex: 1 }, children: [
-            /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginBottom: 24 }, children: /* @__PURE__ */ (0, jsx)(GameLogo, { game, width: LOGO.width, height: LOGO.height }) }),
+            /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginBottom: redesigned ? 18 : 24 }, children: /* @__PURE__ */ (0, jsx)(GameLogo, { game, width: LOGO.width, height: LOGO.height }) }),
             /* @__PURE__ */ (0, jsx)(Meta, { game }),
-            /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 42, flexDirection: "row", alignItems: "flex-start", gap: 15 }, children: [
+            /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: redesigned ? 32 : 42, flexDirection: "row", alignItems: "flex-start", gap: 15 }, children: [
               /* @__PURE__ */ (0, jsx)(DownloadButton, { onRequestDialog, game, start: download, onDownloaded, nextDown }, game.id),
               /* @__PURE__ */ (0, jsx)(
                 Button2,

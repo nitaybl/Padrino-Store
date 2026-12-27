@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { colors } from './colors.js';
 import { loadList, saveList } from '../state/saved.js';
+import { isRedesign } from '../state/ui-mode.js';
 
   // Themes: one palette per look. Every screen reads the single `colors` object (ui/colors.js), so
   // switching a theme rewrites its fields in place; index.jsx keys the shell on the theme name, so
   // the current screen redraws with the new palette at once. Kept in settings.json as `theme` only
   // while it is not "gold" (the Padrino look every earlier build shipped).
+  // MODIFIED: the opt-in redesign (state/ui-mode.js) has its own STUDIO palette that replaces the
+  // selected theme while it is on; apply() reads the mode each time so switching back restores it.
   var SETTINGS = "settings.json";
   var THEMES = {
     gold: {
@@ -45,13 +48,24 @@ import { loadList, saveList } from '../state/saved.js';
     }
   };
   var ORDER = ["gold", "midnight", "ember", "emerald", "mono"];
+  // The redesign's own palette (state/ui-mode.js redesign=true): cool charcoal, signal vermilion,
+  // crisp white type. It replaces the palette above while the redesigned interface is on.
+  var STUDIO = {
+    canvas: "#0a0a0c", rail: "#0d0d10", surface: "#131317", surface2: "#1b1b21", surface3: "#26262e",
+    fg: "#f7f6f3", muted: "#a5a39d", subtle: "#6c6a65",
+    accent: "#ff5233", accentBright: "#ff6e52", accentInk: "#160806", accentFg: "#160806",
+    ok: "#7fe3ba", warn: "#ffd166", info: "#7dd3fc"
+  };
   var saved = loadList(SETTINGS, "settings").theme;
   var current = THEMES[saved] ? saved : "gold";
   var listeners = /* @__PURE__ */ new Set();
   function apply(name) {
-    const palette = THEMES[name] || THEMES.gold;
-    for (const key of Object.keys(palette)) {
-      if (key !== "label") colors[key] = palette[key];
+    // The studio palette also carries a few tokens the classic palettes leave undefined: the
+    // classic values are kept beside each palette so switching back restores every field.
+    const palette = isRedesign() ? STUDIO : THEMES[name] || THEMES.gold;
+    const base = THEMES.gold;
+    for (const key of Object.keys(base)) {
+      if (key !== "label") colors[key] = palette[key] ?? base[key];
     }
   }
   apply(current);

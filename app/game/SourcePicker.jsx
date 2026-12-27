@@ -2,11 +2,12 @@
 
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { VersionFace } from './VersionSheet.jsx';
 import { batchReleases, describeSource, isStoreCdn, preferredRelease, sourceSections } from './sources.js';
 import { covers, providerInfo } from '../state/debrid.js';
 import { useDebridSettings } from '../state/debrid-settings.js';
+import { debridResolver } from '../state/downloads.js';
 import { useT } from '../i18n/index.js';
 import { CdnAura, CdnSpark } from '../ui/CdnAura.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -33,10 +34,13 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 423, fontFamily: "Inter-Regular", fontSize: 20, color: tint, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 28 }, children: status.text })
     ] });
   }
-  function RowFace({ icon, name, detail: detail2, size, recommended, current, cdn, status, zstd, debrid }) {
+  function RowFace({ icon, name, detail: detail2, size, recommended, current, cdn, status, zstd, debrid, debridTone: tone }) {
     const t2 = useT();
     const focused = useIsFocused();
     const ink2 = focused ? colors.fg : colors.muted;
+    // Each service wears its own pill colour: TorBox cyan, Real-Debrid mint, AllDebrid amber,
+    // Premiumize the store accent. The ink stays dark on every one of them.
+    const pillColor = tone === "realdebrid" ? colors.ok : tone === "alldebrid" ? colors.warn : tone === "premiumize" ? colors.accent : colors.info;
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       cdn ? /* @__PURE__ */ (0, jsx)(CdnAura, { radius: 8, width: 492 }) : null,
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
@@ -49,7 +53,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
           zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: "ZSTD" }) }) : null,
           // The debrid pill: the player's service (TorBox…) carries this hoster, so the download comes
           // from the service's own servers instead of the hoster's page.
-          debrid ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.info, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentInk, lineHeight: 24 }, children: debrid }) }) : null
+          debrid ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: pillColor, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentInk, lineHeight: 24 }, children: debrid }) }) : null
         ] }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 450, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: detail2 || t2("sources.noDetails") }),
         status ? /* @__PURE__ */ (0, jsx)(StatusLine, { status }) : null
@@ -68,8 +72,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       ] }),
       items.map(({ release, index }, row) => {
         const { name, detail: detail2, size, status, zstd, exfat } = describeSource(release);
-        // The service pill on every row whose hoster the active debrid service carries.
-        const via = debrid && covers(debrid.id, release.browserUrl || release.url) ? debrid.name : null;
+        // The service pill on every row whose hoster one of the active debrid services carries: the
+        // first service is preferred, the fallback's pill shows when only it carries this host.
+        const url = release.browserUrl || release.url;
+        const viaService = (debrid || []).find((service) => covers(service.id, url));
+        const via = viaService ? viaService.name : null;
         return /* @__PURE__ */ (0, jsx)(View, { autoFocus: index === selected || revealed && row === 0, onPress: () => onPick(index), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: colors.surface2 } : null], children: /* @__PURE__ */ (0, jsx)(
           RowFace,
           {
@@ -80,6 +87,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
             status,
             zstd,
             debrid: via,
+            debridTone: viaService?.id || null,
             cdn: isStoreCdn(release.provider),
             // The recommended mark never sat on a browser row — the player opens a page for it —
             // except an exFAT image, which is the format this list puts first (sources.js).
@@ -140,7 +148,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
   function SourcePicker({ title, releases, selected, submit, submitAll, editions = [], current, onEdition, onClose }) {
     // The debrid service set in Settings (TorBox…): rows whose host it carries wear its pill.
     const debridSettings = useDebridSettings();
-    const debrid = debridSettings.provider && debridSettings.key ? { id: debridSettings.provider, name: providerInfo(debridSettings.provider)?.name || "" } : null;
+    const debrid = [];
+    if (debridSettings.provider && debridSettings.key) debrid.push({ id: debridSettings.provider, name: providerInfo(debridSettings.provider)?.name || "" });
+    const fallback = debridSettings.fallback;
+    if (fallback?.enabled && fallback.provider && fallback.key && fallback.provider !== debridSettings.provider)
+      debrid.push({ id: fallback.provider, name: providerInfo(fallback.provider)?.name || "" });
     const recommended = preferredRelease(releases);
     const sections = sourceSections(releases);
     const count = (group) => sections.find((section) => section.group === group)?.items.length ?? 0;
@@ -152,6 +164,13 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     // is one of those opened the sheet empty (2026-12-18).
     const [browser, setBrowser] = (0, useState)(() => !count("direct") && !count("page") && !count("update") && !count("patch") || describeSource(releases[selected]).group === "browser");
     const [revealed, setRevealed] = (0, useState)(false);
+    // The live host lists are fetched when the sheet opens, and the rows redraw when they arrive
+    // (so hosters only the service's own list knows get their pill too).
+    const [, setHostsTick] = (0, useState)(0);
+    (0, useEffect)(() => {
+      debridResolver.warm();
+      return debridResolver.subscribeHosts(() => setHostsTick((tick) => tick + 1));
+    }, [debridSettings.provider, debridSettings.key, fallback?.enabled, fallback?.provider, fallback?.key]);
     const pick2 = (index) => {
       submit(index);
       onClose();

@@ -15,20 +15,24 @@ import { colors } from './colors.js';
 
   // Scan the QR with a phone on the same network, paste the debrid key there, and the console
   // saves it. The server is held only while this dialog is open, unless Phone control is on.
-  function PhoneKeyDialog({ onClose }) {
+  function PhoneKeyDialog({ onClose, role = "primary" }) {
     const t2 = useT();
     const debrid = useDebridSettings();
     const page = useRemotePage();
-    const [started] = (0, useState)(() => debrid.key);
-    const saved = Boolean(debrid.key) && debrid.key !== started;
-    const info = debrid.provider ? providerInfo(debrid.provider) : null;
+    const fromFallback = role === "fallback";
+    const fallback = debrid.fallback || {};
+    const provider = fromFallback ? fallback.provider : debrid.provider;
+    const key = fromFallback ? fallback.key : debrid.key;
+    const [started] = (0, useState)(() => key);
+    const saved = Boolean(key) && key !== started;
+    const info = provider ? providerInfo(provider) : null;
 
     (0, useEffect)(() => {
-      holdRemote();
+      holdRemote(role);
       return () => {
         releaseRemote();
       };
-    }, []);
+    }, [role]);
 
     (0, useEffect)(() => {
       if (saved) playNotify();
@@ -43,7 +47,7 @@ import { colors } from './colors.js';
     if (page.error) status = t2("settings.remoteFailed");
     else if (!page.url) status = t2("settings.remoteNoAddress");
     else if (page.status === "connected") status = t2("settings.remoteConnected");
-    if (saved) status = t2("settings.debridKeyPhoneSaved", { key: maskKey(debrid.key) });
+    if (saved) status = t2("settings.debridKeyPhoneSaved", { key: maskKey(key) });
 
     return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: close, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas + "f2" }, children: /* @__PURE__ */ (0, jsxs)(motion.View, { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: dialogEnter, style: { width: 1280, gap: 28, borderRadius: 18, borderWidth: 1, borderColor: colors.accent + "33", backgroundColor: colors.surface, padding: 48 }, children: [
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, color: colors.fg, lineHeight: 48 }, children: t2("settings.debridKeyPhoneTitle", { provider: info ? info.name : "" }) }),

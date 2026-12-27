@@ -23,11 +23,12 @@ import { useFavoriteAction } from '../ui/GameCard.jsx';
 import { Icon } from '../ui/Icon.jsx';
 import { Logo } from '../ui/Logo.jsx';
 import { colors } from '../ui/colors.js';
+import { PAGE_PAD } from '../ui/tokens.js';
 import { FocusScope, ScrollView, Text, View } from '@ps5-react/core';
 
   function Footer() {
     const t2 = useT();
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { marginHorizontal: -48, marginTop: 120, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.accent + "33", paddingHorizontal: 48, paddingVertical: 48 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { marginHorizontal: -PAGE_PAD, marginTop: 120, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.accent + "33", paddingHorizontal: PAGE_PAD, paddingVertical: 48 }, children: [
       /* @__PURE__ */ (0, jsx)(Logo, { color: colors.muted }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.subtle, lineHeight: 30 }, children: t2("browse.footer") })
     ] });
@@ -46,7 +47,7 @@ import { FocusScope, ScrollView, Text, View } from '@ps5-react/core';
   }
   var Sections = (0, memo)(function Sections2({ onOpenFilters }) {
     const onAction = useFavoriteAction();
-    return /* @__PURE__ */ (0, jsx)(FocusScope, { onAction, children: /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1, gap: 60, paddingHorizontal: 48 }, children: [
+    return /* @__PURE__ */ (0, jsx)(FocusScope, { onAction, children: /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1, gap: 60, paddingHorizontal: PAGE_PAD }, children: [
       /* @__PURE__ */ (0, jsx)(FocusedSection, {}),
       // Each section keeps its images in use only while focus is in it or the next one (near.js).
       /* @__PURE__ */ (0, jsx)(NearSection, { index: 0, children: /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { gap: 24, paddingTop: 36 }, children: [
