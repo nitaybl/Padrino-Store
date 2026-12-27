@@ -469,9 +469,15 @@ bool publish_file(Job& job) {
   return true;
 }
 
-bool checkpoint(Job& job, const std::vector<unsigned char>& completed) {
+// durable: flush the partial file and the checkpoint (job start, pause, end). The periodic
+// checkpoints every few seconds run on the sync thread with durable=false: fsync of a growing
+// partial file can take seconds on console storage and holds the file while it runs, blocking the
+// writer's pwrite on the same file until it ends. That filled the 16 MiB buffer, paused every
+// connection and turned a steady download into 0 -> burst -> 0. A light checkpoint only rewrites
+// the tiny .resume sidecar; OS writeback plus the durable checkpoints still cover pause/resume.
+bool checkpoint(Job& job, const std::vector<unsigned char>& completed, bool durable = true) {
   if (!job.ranged) return true;
-  if (fsync(job.fd) != 0) { job.fail(system_error("sync partial file")); return false; }
+  if (durable && fsync(job.fd) != 0) { job.fail(system_error("sync partial file")); return false; }
   Checkpoint header;
   header.total = job.total; header.range_bytes = job.request.range_bytes;
   header.count = static_cast<std::uint32_t>(completed.size());
@@ -480,10 +486,10 @@ bool checkpoint(Job& job, const std::vector<unsigned char>& completed) {
   const int fd = shared_files::open_file(temporary.c_str(), O_WRONLY | O_TRUNC | O_NOFOLLOW);
   if (fd < 0) { job.fail(system_error("open checkpoint")); return false; }
   bool ok = write_all(fd, &header, sizeof header, 0) &&
-            write_all(fd, completed.data(), completed.size(), sizeof header) && fsync(fd) == 0;
+            write_all(fd, completed.data(), completed.size(), sizeof header) && (!durable || fsync(fd) == 0);
   if (close(fd) != 0) ok = false;
   if (ok) ok = rename(temporary.c_str(), path.c_str()) == 0;
-  if (ok) ok = sync_parent(path);
+  if (ok && durable) ok = sync_parent(path);
   if (!ok) job.fail(system_error("save checkpoint"));
   return ok;
 }
@@ -1431,7 +1437,7 @@ void Service::sync_loop() {
     }
     Job& job = *command.job;
     const auto started = Clock::now();
-    if (job.fd >= 0 && job.checkpoint_ready) checkpoint(job, command.checkpoint);
+    if (job.fd >= 0 && job.checkpoint_ready) checkpoint(job, command.checkpoint, false);
     record_max(sync_max_us_, started);
     job.syncing = false;
     --job.pending;
