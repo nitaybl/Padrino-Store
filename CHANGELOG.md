@@ -11,6 +11,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - ACTUALIZACIÓN — PADRINO STORE (base 1.73 + debrid/TorBox + firmware 14.40)
+- Corregido: abrir la hoja de fuentes ("Download source") o cambiar el servicio debrid en Ajustes ya no tumba la app con `TypeError: not a function`: la lista de hosts ya cargada se devolvía como array y `warm()` le llamaba `.catch`; ahora se envuelve con `Promise.resolve` (y los errores no capturados registran su pila en app.log).
 - Corregido: pulsar "Consejos para elegir una fuente" en el diálogo de descarga ya no cierra la app (el componente de consejos llamaba a una función de estilo que quedaba tapada por el texto del consejo).
 - Nuevo: Ajustes → Apariencia → "Rediseñar interfaz": un aspecto estudio completo (barra de navegación superior con pestañas con nombre, paleta propia carbón/bermellón, esquinas rectas, portada editorial con índice numerado de diapositivas, ficha de juego, Ajustes con panel en tarjeta y Descargas con cabecera grande). Al desactivarlo vuelve la interfaz clásica con sus temas Gold/Midnight/Ember/Emerald/Mono.
 - Nuevo: Ajustes → Descargas → "Conexiones debrid": Auto, 1, 2, 4, 8 o 16 conexiones paralelas para enlaces debrid. En Auto, TorBox usa 1 conexión (sus nodos CDN cortan el transfer con demasiadas) y los demás servicios 16; los enlaces normales siguen a 64.
@@ -23,7 +24,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - Corregido: la página Ajustes → Datos ya no queda vacía (las categorías se dibujan sin la animación que podía dejar el panel en blanco).
 - Corregido: la captura del navegador ya no falla ni se cuelga cuando hay más de un proceso SceNKNetworkProcess (p. ej. el de Spotify junto al del navegador).
 - Incluye los servicios debrid (Real-Debrid, AllDebrid, TorBox y Premiumize) en Ajustes → Descargas, la clave por teclado, QR desde el móvil o padrino-debrid.txt en un pendrive, y los arreglos de firmware 14.23/14.40 (helpers con SDK nuevo, red sin elevación, descargas, espacio).
-- Versión 1.77.0.
+- Versión 1.80.0.
 
 ## Archivo
 

@@ -41,6 +41,19 @@ import { useRedesign } from './state/ui-mode.js';
   import { VERSION } from './version.js';
   import { BUILD } from './build.js';
 
+  // React reports an uncaught render error as console.error(error); the native console prints only
+  // the message ("TypeError: not a function"). Print the stack too so app.log names the line that
+  // threw when something slips through, while still passing the original call along.
+  if (typeof console !== "undefined" && typeof console.error === "function") {
+    const nativeConsoleError = console.error.bind(console);
+    console.error = (...args) => {
+      for (const arg of args) {
+        if (arg && typeof arg === "object" && typeof arg.stack === "string") console.log(`[error-stack] ${arg.stack}`);
+      }
+      nativeConsoleError(...args);
+    };
+  }
+
   function Screen({ screen: screen2 }) {
     const { openGame, pop } = useNavActions();
     // The store's state, its feed tick among it: a feed merged while a game page or the search

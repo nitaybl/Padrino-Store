@@ -405,7 +405,10 @@ import { webURL } from './download-sources.js';
     // Asks the live host list of every active service now, so source rows can carry their pills as
     // soon as the picker opens. Never rejects.
     function warm() {
-      return Promise.all(actives().map(({ service }) => hosts(service).catch(() => [])));
+      // hosts() answers the cached list (an array) once it was read, or a Promise while it is being
+      // fetched; Promise.resolve wraps both so a second warm() (SourcePicker opening, settings
+      // changing) never calls .catch on the cached array. A failed read never rejects.
+      return Promise.all(actives().map(({ service }) => Promise.resolve().then(() => hosts(service)).catch(() => [])));
     }
     const known = (domains, host) => !FAST.some((fast) => isHost(host, fast)) && domains.some((domain) => isHost(host, domain));
     // The service's own word on a host before the ask, for one that keeps limits (TorBox): down, or a

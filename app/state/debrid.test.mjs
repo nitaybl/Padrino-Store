@@ -466,6 +466,7 @@ test('warm() reads the live host lists for the active services so covers() knows
   let heard = 0;
   const off = debrid.subscribeHosts(() => heard++);
   await debrid.warm();
+  await debrid.warm(); // the cached host list comes back as an array: warm() must wrap it, not call .catch on it
   off();
   assert.ok(heard >= 1);
   assert.equal(covers('torbox', 'https://filekeeper.net/abc'), true);
