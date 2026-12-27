@@ -3,6 +3,7 @@
 // (its download and description) and is then a game's page.
 
 import '../assets/Inter-Regular.ttf';
+import '../assets/JetBrainsMono-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameScreen } from '../game/index.jsx';
@@ -10,6 +11,9 @@ import { SPAN_MAX, fitBytes } from '../i18n/fit.js';
 import { useLocale, useT } from '../i18n/index.js';
 import { detailsOf, loadDetails, refresh, useHomebrew } from '../state/homebrew.js';
 import { useNavActions } from '../state/nav.jsx';
+import { isRedesign } from '../state/ui-mode.js';
+import { colors } from '../ui/colors.js';
+import { GUTTER, RADIUS_CARD } from '../ui/tokens.js';
 import { Button2 } from '../ui/Button.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
 import { DETAILED_CAPTION, GameCard, useFavoriteAction } from '../ui/GameCard.jsx';
@@ -21,8 +25,8 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
   var COLUMNS = 5;
   var CARD_WIDTH = 196;
   var CARD_HEIGHT = 261 + DETAILED_CAPTION;
-  var TITLE = { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f2f3", lineHeight: 42, letterSpacing: -0.75 };
-  var NOTE = { fontFamily: "Inter-Regular", fontSize: 21, color: "#a3a3ab", lineHeight: 30 };
+  var titleStyle = () => ({ fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: colors.fg, lineHeight: 42, letterSpacing: -0.75 });
+  var noteStyle = () => ({ fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 });
   var SOURCE = "prosperostore.net";
   // The chips: the catalog's kinds, and emulators, a category of apps people look for on their own.
   var FILTERS = [
@@ -41,16 +45,20 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
   }
   function ChipLabel({ label, count, current }) {
     const focused = useIsFocused();
+    const redesigned = isRedesign();
+    const onInk = redesigned ? colors.accentFg : colors.canvas;
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#0d0d0f" : "#f2f2f3d9", lineHeight: 30 }, focused && !current ? { color: "#f2f2f3" } : null], children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#0d0d0f99" : "#8a8a94", lineHeight: 30 }, children: String(count) })
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, fontWeight: redesigned ? 600 : void 0, color: current ? onInk : colors.fg + "d9", lineHeight: 30 }, focused && !current ? { color: colors.fg } : null], children: label }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? onInk + "99" : colors.subtle, lineHeight: 30 }, children: String(count) })
     ] });
   }
   function Chip({ id, label, count, current, onPress }) {
+    const redesigned = isRedesign();
+    const lit = redesigned ? colors.accent : colors.fg;
     return /* @__PURE__ */ (0, jsx)(View, { focusKey: `homebrew-kind:${id}`, onPress, style: (state) => [
-      { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, paddingHorizontal: 24, backgroundColor: current ? "#f2f2f3" : "#17171a" },
-      state.focused && !current ? { backgroundColor: "#2b2b30" } : null
+      { height: redesigned ? 52 : 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: redesigned ? RADIUS_CARD : 14999, paddingHorizontal: redesigned ? 20 : 24, backgroundColor: current ? lit : colors.surface },
+      state.focused && !current ? { backgroundColor: colors.surface2 } : null
     ], children: /* @__PURE__ */ (0, jsx)(ChipLabel, { label, count, current }) });
   }
   function Grid({ apps }) {
@@ -77,7 +85,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
     const t2 = useT();
     if (!failed) return /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 120, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Spinner, {}) });
     return /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 96, alignItems: "center", gap: 30 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: [NOTE, { width: 900, textAlign: "center" }], children: t2("homebrew.failed") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: [noteStyle(), { width: 900, textAlign: "center" }], children: t2("homebrew.failed") }),
       /* @__PURE__ */ (0, jsx)(Button2, { label: t2("homebrew.retry"), focusKey: "homebrew:retry", autoFocus: true, onPress: () => void refresh(true) })
     ] });
   }
@@ -109,15 +117,20 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
       onBack();
       return true;
     };
+    const redesigned = isRedesign();
     // Not a trap: Up from the chips reaches the header, as on Downloads and Files.
-    return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1, paddingHorizontal: 48, paddingTop: 48, paddingBottom: 96 }, children: [
+    return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1, paddingHorizontal: redesigned ? GUTTER : 48, paddingTop: redesigned ? 30 : 48, paddingBottom: 96 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, children: [
-        /* @__PURE__ */ (0, jsxs)(Text, { style: TITLE, children: [
+        redesigned ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 }, children: [
+          /* @__PURE__ */ (0, jsx)(View, { style: { width: 28, height: 3, backgroundColor: colors.accent } }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, fontWeight: 700, color: colors.accent, letterSpacing: 1.8 }, children: "PADRINO / HOMEBREW" })
+        ] }) : null,
+        /* @__PURE__ */ (0, jsxs)(Text, { style: redesigned ? { fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 700, color: colors.fg, lineHeight: 62, letterSpacing: -1.6 } : titleStyle(), children: [
           fitBytes(t2("nav.homebrew"), SPAN_MAX),
-          apps.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#8a8a94" }, children: fitBytes(`  ${t2("homebrew.count", { count: apps.length })}`, SPAN_MAX) }) : null
+          apps.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: colors.subtle }, children: fitBytes(`  ${t2("homebrew.count", { count: apps.length })}`, SPAN_MAX) }) : null
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [NOTE, { marginTop: 12, width: 1400, textAlign: rtl ? "right" : "left" }], children: t2("homebrew.about", { source: SOURCE }) }),
-        apps.length ? /* @__PURE__ */ (0, jsx)(FocusScope, { row: true, children: /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 36, flexDirection: "row", flexWrap: "wrap", gap: 12 }, children: chips.map(
+        /* @__PURE__ */ (0, jsx)(Text, { style: [noteStyle(), { marginTop: redesigned ? 8 : 12, width: 1400, textAlign: rtl ? "right" : "left" }], children: t2("homebrew.about", { source: SOURCE }) }),
+        apps.length ? /* @__PURE__ */ (0, jsx)(FocusScope, { row: true, children: /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: redesigned ? 26 : 36, flexDirection: "row", flexWrap: "wrap", gap: 12 }, children: chips.map(
           ({ id, label }) => /* @__PURE__ */ (0, jsx)(Chip, { id, label: t2(label), count: counts[id], current: active.id === id, onPress: () => choose(id) }, id)
         ) }) }) : null
       ] }),
@@ -151,8 +164,8 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
       return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: back2, children: /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Spinner, {}) }) });
     }
     return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: back2, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", gap: 30 }, children: [
-      game ? /* @__PURE__ */ (0, jsx)(Text, { style: TITLE, children: game.title }) : null,
-      /* @__PURE__ */ (0, jsx)(Text, { style: [NOTE, { width: 900, textAlign: "center" }], children: t2("homebrew.appFailed") }),
+      game ? /* @__PURE__ */ (0, jsx)(Text, { style: titleStyle(), children: game.title }) : null,
+      /* @__PURE__ */ (0, jsx)(Text, { style: [noteStyle(), { width: 900, textAlign: "center" }], children: t2("homebrew.appFailed") }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 15 }, children: [
         game ? /* @__PURE__ */ (0, jsx)(Button2, { label: t2("homebrew.retry"), focusKey: "homebrew-app:retry", onPress: () => setAttempt((count) => count + 1) }) : null,
         /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", label: t2("hints.back"), focusKey: "homebrew-app:back", onPress: props.onBack })
