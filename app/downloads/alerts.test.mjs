@@ -72,6 +72,25 @@ test('a state change between two complete states stays silent', () => {
   assert.equal(alertsBetween([job('downloaded')], [job('installed')], fs).length, 0);
 });
 
+test('a finished image file is not offered for compression even when probing under it throws', () => {
+  // On the console fs.exists raises ENOTDIR instead of returning false: a downloaded .exfat image
+  // is a file, so stat("/…image.exfat/eboot.bin") throws. That throw used to abort the completion
+  // emit, leaving the row on "Downloading" at 100% and the queue unsaved.
+  const image = '/data/homebrew/PPSA15246-game-v01.070.100-r1a782ddc3214.exfat';
+  const throwingFs = {
+    exists: path => {
+      if (path.startsWith(`${image}/`)) throw new Error(`fs.stat ${path}: Not a directory`);
+      return path === image;
+    },
+    readDir: () => { throw new Error('Not a directory'); },
+  };
+  const fileJob = state => ({id: 'job-file', title: 'Teardown', gameId: 'PPSA15246', state, release: {}, artifact: {destination: image, nextAction: 'shadowmount'}});
+  const alerts = alertsBetween([fileJob('downloading')], [fileJob('downloaded')], throwingFs);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].kind, 'complete');
+  assert.equal(alerts[0].folder, '');
+});
+
 test('a failure is still reported on its own', () => {
   const alerts = alertsBetween([job('extracting')], [job('failed', {error: 'network unreachable'})], fs);
   assert.equal(alerts.length, 1);

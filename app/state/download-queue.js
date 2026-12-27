@@ -242,7 +242,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         else releaseAwake("downloads", power);
       }
       const value = snapshot();
-      for (const listener of listeners4) listener(value);
+      // One subscriber throwing must never starve the screens after it or the save that follows:
+      // a completion alert whose fs probe failed (a .exfat image has no eboot.bin under it) used to
+      // abort emit2() midway, so the download row stayed "Downloading" at 100% and the queue never
+      // reached disk. Listeners are copied too, so one unsubscribing mid-emit cannot skip another.
+      for (const listener of [...listeners4]) {
+        try {
+          listener(value);
+        } catch (error2) {
+          console.log(`[download-queue] queue listener failed: ${error2?.message || error2}`);
+        }
+      }
     };
     const save = ({ sync = true } = {}) => {
       fs.mkdir(directory, { recursive: true });
@@ -251,9 +261,13 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     };
     // Tell the screens first, then persist: if a queue write is slow on the console's storage, the
     // finished/paused state is already handed to React instead of waiting behind the disk write.
+    // save() runs from finally so a failure while notifying still records the new state.
     const change = () => {
-      emit2();
-      save();
+      try {
+        emit2();
+      } finally {
+        save();
+      }
     };
     // The packages served to the console's own download (see streamed). Each job keeps its link's token
     // and port, so a later session serves the same URL again and the console's queue, which retries

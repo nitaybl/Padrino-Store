@@ -17,6 +17,17 @@ import { COMPLETE } from '../state/download-queue.js';
     return ROOT.test(path);
   }
 
+  // fs.exists on the console raises for any error other than "not found": native fs.stat answers
+  // ENOTDIR when a parent segment is a file (a finished .exfat image has no eboot.bin under it).
+  // A folder probe must read any failed stat as "not there", or checking a finished file throws.
+  function present(fs, path) {
+    try {
+      return Boolean(fs.exists(path));
+    } catch {
+      return false;
+    }
+  }
+
   // The download's folder: what the extraction published, else where the file itself landed.
   function destination(job) {
     const path = job?.output ?? job?.artifact?.destination;
@@ -31,7 +42,7 @@ import { COMPLETE } from '../state/download-queue.js';
     const queue = [{ path, depth: 0 }];
     for (let visited = 0; queue.length && visited < 2e3 && found.length < 16; visited++) {
       const { path: current, depth } = queue.shift();
-      if (GAME.every((marker) => fs.exists(`${current}${marker}`))) {
+      if (GAME.every((marker) => present(fs, `${current}${marker}`))) {
         found.push(current);
         continue;
       }
@@ -64,7 +75,7 @@ import { COMPLETE } from '../state/download-queue.js';
   // chain is still turned away by the name filter below. Keep the two in step.
   function chainFolder(fs, path) {
     for (let depth = 0; depth <= 16; depth++) {
-      if (GAME.every((marker) => fs.exists(`${path}${marker}`))) return path;
+      if (GAME.every((marker) => present(fs, `${path}${marker}`))) return path;
       let children;
       try {
         children = fs.readDir(path).filter((entry) => entry.isDirectory && !entry.name.startsWith(".ps5-react"));
@@ -120,7 +131,7 @@ import { COMPLETE } from '../state/download-queue.js';
   function eligibleFolder(fs, path, titleId) {
     if (!path || PACKAGE.test(path) || !own(path)) return "";
     const name = path.slice(path.lastIndexOf("/") + 1);
-    const atTop = GAME.every((marker) => fs.exists(`${path}${marker}`));
+    const atTop = GAME.every((marker) => present(fs, `${path}${marker}`));
     if (atTop && (PATCH_FOLDER.test(name) || BACKPORT_FOLDER.test(name))) return "";
     return gameFolder(fs, path, titleId);
   }
