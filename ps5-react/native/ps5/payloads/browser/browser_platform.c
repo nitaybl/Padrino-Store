@@ -54,13 +54,15 @@ int probe_target_find(ProbeTarget *target) {
             /* More than one SceNKNetworkProcess can run at once (the shell's NPXS40087, Spotify's
              * web app PPSA05688): the browser's own is the first match in allproc order (newest
              * first), so keep the first one instead of refusing to choose ("The browser could not
-             * be identified safely" on every console with Spotify installed). */
-            if (count) continue;
-            count = 1;
-            target->pid = entry.ki_pid;
-            target->started_seconds = entry.ki_start.tv_sec;
-            target->started_microseconds = entry.ki_start.tv_usec;
-            memcpy(target->name, entry.ki_comm, sizeof target->name);
+             * be identified safely" on every console with Spotify installed). Guarded, not
+             * `continue`: the loop's offset advance below must still run. */
+            if (!count) {
+                count = 1;
+                target->pid = entry.ki_pid;
+                target->started_seconds = entry.ki_start.tv_sec;
+                target->started_microseconds = entry.ki_start.tv_usec;
+                memcpy(target->name, entry.ki_comm, sizeof target->name);
+            }
         }
         offset += (size_t)length;
     }
