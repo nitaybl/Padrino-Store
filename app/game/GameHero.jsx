@@ -91,7 +91,7 @@ import { Image, Text, View, motion } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: gutter, paddingTop: redesigned ? 26 : 36, paddingBottom: redesigned ? 56 : 72 }, children: [
         /* @__PURE__ */ (0, jsx)(BackLink, { onPress: onBack }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: redesigned ? 34 : 60, flexDirection: "row", alignItems: "flex-end", gap: redesigned ? 44 : 60 }, children: [
-          /* @__PURE__ */ (0, jsx)(View, { style: { width: redesigned ? 244 : 288, height: redesigned ? 325 : 384, overflow: "hidden", borderRadius: redesigned ? RADIUS_CARD : 12, backgroundColor: colors.surface, ...(redesigned ? { borderWidth: 1, borderColor: colors.fg + "26" } : null) }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: COVER }) }),
+          /* @__PURE__ */ (0, jsx)(View, { style: { width: 288, height: 384, overflow: "hidden", borderRadius: redesigned ? RADIUS_CARD : 12, backgroundColor: colors.surface, ...(redesigned ? { borderWidth: 1, borderColor: colors.fg + "26" } : null) }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: COVER }) }),
           /* @__PURE__ */ (0, jsxs)(motion.View, { variants: column, initial: "hidden", animate: "show", style: { flex: 1 }, children: [
             /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginBottom: redesigned ? 18 : 24 }, children: /* @__PURE__ */ (0, jsx)(GameLogo, { game, width: LOGO.width, height: LOGO.height }) }),
             /* @__PURE__ */ (0, jsx)(Meta, { game }),

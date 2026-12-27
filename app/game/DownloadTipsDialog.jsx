@@ -25,6 +25,7 @@ import { FocusRing } from '../ui/FocusRing.jsx';
 import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { HAIRLINE } from '../ui/tokens.js';
+import { isRedesign } from '../state/ui-mode.js';
 import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/core';
 
   var label = () => ({ fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: colors.subtle, letterSpacing: 2 });
@@ -132,6 +133,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
   }
   function DownloadTipsDialog({ game, release, submit, changeSource, onClose, space, useAlternative }) {
     const t2 = useT();
+    const redesigned = isRedesign();
     const [open, setOpen] = (0, useState)(false);
     const { focusLater } = useNavActions();
     (0, useEffect)(() => {
@@ -184,7 +186,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
       return true;
     };
     return (
-      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: cancel, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas + "e0" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1340, maxHeight: 920, gap: 0, borderRadius: 20, borderWidth: 1, borderColor: colors.accent + "40", backgroundColor: colors.canvas, overflow: "hidden" }, children: [
+      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: cancel, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas + "e0" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1340, maxHeight: 920, gap: 0, borderRadius: redesigned ? 4 : 20, borderWidth: 1, borderColor: colors.accent + "40", backgroundColor: colors.canvas, overflow: "hidden" }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 48, paddingTop: 36, paddingBottom: 20, borderBottomWidth: 1, borderColor: HAIRLINE, backgroundColor: colors.surface }, children: [
           /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 24, color: colors.accent }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
