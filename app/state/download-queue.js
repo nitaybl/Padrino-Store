@@ -1226,6 +1226,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.error = `Queue save failed: ${error2.message}`;
           emit2();
         }
+        // A finished ShadowMount game is added to the home screen while the app stays open.
+        if (platform === "ps5" && job2.state === "downloaded" && job2.artifact?.nextAction === "shadowmount") void autoInstall(job2);
         pump(restarted ? job2 : void 0);
       }
     }
@@ -2133,6 +2135,32 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     const syncInstalls = (id) => syncing ?? (syncing = checkInstalls(id).finally(() => {
       syncing = null;
     }));
+    // A finished ShadowMount game is added to the home screen by ShadowMount itself while Padrino
+    // Store stays open: ask for a rescan once, then check back until ShadowMount reports it installed.
+    // Nothing here asks the player to close the store; closing is not needed for the install.
+    async function autoInstall(job2, { scan = true } = {}) {
+      if (platform !== "ps5" || job2.artifact?.nextAction !== "shadowmount" || job2.state !== "downloaded") return;
+      const mine = () => jobs.includes(job2) && job2.state === "downloaded";
+      const announce = async () => {
+        if (!(await markInstalled([job2]).catch(() => false))) return false;
+        notifications.show(t("downloads.notice.installed"), job2.title);
+        return true;
+      };
+      if (await announce()) return;
+      if (scan) {
+        try {
+          const version2 = await shadowRequest2("version");
+          if (version2.capabilities?.includes("rescan")) await shadowRequest2("scan", { reset_attempts: false });
+        } catch (error2) {
+          console.log(`[download-queue] ${job2.id}: ShadowMount scan not requested: ${error2.message}`);
+        }
+      }
+      for (let attempt = 0; attempt < 24 && mine(); attempt++) {
+        await wait(1500);
+        if (!mine()) return;
+        if (await announce()) return;
+      }
+    }
     let running;
     for (const job2 of jobs.filter((item) => item.restore)) {
       const was = job2.restore;
@@ -2155,6 +2183,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       change();
       pump(running);
     }
+    // Games that finished before this launch (an app closed or a console crash) finish installing
+    // while the store is open, instead of waiting for the player to press Install.
+    if (platform === "ps5") for (const job2 of jobs) if (job2.state === "downloaded" && job2.artifact?.nextAction === "shadowmount") void autoInstall(job2);
     function stopCapture(job2) {
       const session = captures.get(job2.id);
       if (session) {
@@ -2764,6 +2795,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.error = error2.message;
         }
         change();
+        void autoInstall(job2, { scan: false });
       },
       /**
        * Moves a finished homebrew image to another drive via ShadowMount games/move.
