@@ -14,7 +14,9 @@ import { colors } from './colors.js';
       {
         style: active2 ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.accent } : { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.subtle },
         initial: false,
-        animate: { x: (rtl ? 1 : -1) * (1 - fraction) * width },
+        // The track is drawn px(width) wide (scaled to this layout); the fill slides by its real
+        // pixel width, not the logical width, or the bar runs ahead of the real progress.
+        animate: { x: (rtl ? 1 : -1) * (1 - fraction) * px(width) },
         transition: glide
       }
     ) });

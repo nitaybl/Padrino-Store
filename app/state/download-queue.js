@@ -249,9 +249,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       fs.writeFile(`${file}.tmp`, JSON.stringify({ version: 1, jobs }), { sync });
       fs.rename(`${file}.tmp`, file);
     };
+    // Tell the screens first, then persist: if a queue write is slow on the console's storage, the
+    // finished/paused state is already handed to React instead of waiting behind the disk write.
     const change = () => {
-      save();
       emit2();
+      save();
     };
     // The packages served to the console's own download (see streamed). Each job keeps its link's token
     // and port, so a later session serves the same URL again and the console's queue, which retries
@@ -1079,12 +1081,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           if (job2.written > 0) delete job2.adopted;
           if (++ticks % 20 === 0) {
             delete job2.launches;
-            try {
-              save({ sync: false });
-            } catch (error2) {
-              job2.error = `Queue save failed: ${error2.message}`;
-              task.cancel();
-            }
+            // No queue save here: fs.writeFile/rename on the console block the JS thread for
+            // seconds while the download engine is writing, freezing the progress bar and input.
+            // The queue is saved on every state change and when the transfer ends; the partial
+            // file and its checkpoint resume from what is on disk (run() stats the .part file).
             if (["extraction-required", "downloaded"].includes(job2.artifact.nextAction)) checkHeaders(job2, `${job2.downloadDestination}.part`, task);
           }
           emit2();
@@ -1718,12 +1718,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             job2.bytesPerSecond = progress.bytesPerSecond || 0;
             if (++ticks % 20 === 0) {
               delete job2.launches;
-              try {
-                save({ sync: false });
-              } catch (error2) {
-                job2.error = `Queue save failed: ${error2.message}`;
-                task.cancel();
-              }
+              // No progress-time queue save: see the single-file transfer above (it blocks the JS
+              // thread on the console while the engine writes, freezing the UI).
               if (index === 0) checkHeaders(job2, `${part.destination}.part`, task);
             }
             emit2();
